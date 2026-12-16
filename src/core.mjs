@@ -1,4 +1,5 @@
 import { runInnovation } from "./innovation.mjs";
+import { sourceEvidence } from "./source-evidence.mjs";
 export const { run } = (function engine(){
   const fail=(m)=>{throw new Error(m)};
   const str=(v,k,max=2000)=>{if(typeof v!=="string"||!v.trim()||v.length>max)fail("Invalid "+k);return v.trim()};
@@ -16,6 +17,10 @@ export const { run } = (function engine(){
     const states=results.map(r=>r.status);const status=states.includes("conflicting_reports")?"conflicting_reports":states.includes("counterevidence_reported")?"counterevidence_reported":states.length&&states.every(s=>s==="support_reported")?"support_reported_for_all_tests":"insufficient_evidence";
     return {hypothesisId:h.id,status,results,verified:false,limitations:["Evidence is supplied by callers; source authenticity, observer independence and experimental quality are not verified.","Passing a specified test does not establish truth, novelty or safety."],nextAction:status==="support_reported_for_all_tests"?"Independently authenticate sources and replicate before accepting the claim.":status==="counterevidence_reported"||status==="conflicting_reports"?"Investigate counterevidence and competing explanations; do not promote the claim.":"Collect independent observations for missing tests."}};
   function run(name,args){obj(args,"arguments");switch(name){
+    case "hf_source_ingest": {
+      if (!Object.hasOwn(args, "base64") || Object.keys(args).some(key => key !== "base64" && key !== "metadata")) fail("Invalid source ingest arguments");
+      return sourceEvidence(args.base64, Object.hasOwn(args, "metadata") ? args.metadata : undefined);
+    }
     case "hf_capture":return {schemaVersion:1,hypothesis:hypothesis({...args,tests:[]}),evidence:[]};
     case "hf_harvest": {
       const strict = (value, keys, label) => {

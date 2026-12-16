@@ -8,6 +8,7 @@ const hypothesis=obj({id,domain:text,observation:text,claim:text,proposer:id,ass
 const dossier=obj({schemaVersion:{const:1},hypothesis,evidence:{type:"array",items:ev,maxItems:200}});
 const tool=(name,description,inputSchema)=>({name,description,inputSchema,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}});
 export const tools=[
+tool("hf_source_ingest","Fingerprint caller-supplied canonical base64 bytes locally. Locator, license and media type are declarations, not authenticated evidence. Does not read URLs or paths, persist bytes, or authenticate sources.",obj({base64:{type:"string",maxLength:174764,pattern:"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"},metadata:obj({locator:{type:"string",minLength:1,maxLength:512},license:{type:"string",minLength:1,maxLength:512},mediaType:{type:"string",minLength:1,maxLength:512},expectedSha256:{type:"string",pattern:"^[a-f0-9]{64}$"}},[])},["base64"])),
 tool("hf_capture","Capture an unverified hypothesis from an observation. Returns a portable dossier; does not establish facts.",obj({id,domain:text,observation:text,claim:text,proposer:id,assumptions:{type:"array",items:text,maxItems:30}},["id","domain","observation","claim","proposer"])),
 tool("hf_harvest","Separate an unverified original claim, a caller-reported correction and an optional speculative hypothesis with an explicit support criterion (failure counts against the hypothesis). Does not verify, generate ideas or run experiments.",obj({
   original:obj({id,text}),
