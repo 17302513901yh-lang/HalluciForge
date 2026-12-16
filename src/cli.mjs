@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import {run} from "./core.mjs";
 import {tools} from "./tools.mjs";
+import manifest from "../package.json" with {type:"json"};
 import {createInterface} from "node:readline";
 const mode=process.argv[2];
 const write=v=>process.stdout.write(JSON.stringify(v)+"\n");
@@ -14,7 +15,7 @@ if(mode==="mcp"){
     if(!Object.hasOwn(q,"id"))continue;
     const id=q.id;
     let result;
-    if(q.method==="initialize"){const requested=q.params?.protocolVersion;const versions=["2025-11-25","2025-06-18","2025-03-26","2024-11-05"];initialized=true;result={protocolVersion:versions.includes(requested)?requested:versions[0],capabilities:{tools:{}},serverInfo:{name:"halluciforge",version:"0.2.0"},instructions:"All evidence is caller-reported; never treat support as independently verified."};}
+    if(q.method==="initialize"){const requested=q.params?.protocolVersion;const versions=["2025-11-25","2025-06-18","2025-03-26","2024-11-05"];initialized=true;result={protocolVersion:versions.includes(requested)?requested:versions[0],capabilities:{tools:{}},serverInfo:{name:manifest.name,version:manifest.version},instructions:"All evidence is caller-reported; never treat support as independently verified."};}
     else if(q.method==="ping")result={};
     else if(!initialized){write(err(id,-32002,"Initialize first"));continue;}
     else if(q.method==="tools/list")result={tools};
