@@ -29,6 +29,9 @@ SDK: `import { run } from "./src/core.mjs";` then `run("hf_capture", input)`. Pa
 ## Trust boundaries
 Reported support is not truth. Caller-supplied identity and source are not authenticated; distinct observer labels do not establish actual independence. Every assessment returns verified:false. No autonomous high-risk experiments. Use qualified review where necessary. Hypothesis comparison is only comparable under identical declared tests; it does not establish experimental comparability or novelty.
 
+## Related projects
+[Reverseport](https://github.com/laaielichter/Reverseport) and [Godotwright](https://github.com/laaielichter/Godotwright) are independent MIT projects and potential optional integration partners, not dependencies. No runtime integration has been verified.
+
 ## Roadmap
 Independent evidence adapters and authentication, hypothesis generation/refinement with caller-selected models, qualitative evidence, reproducible benchmark harnesses, modern MCP interoperability and optional Reverseport/Godotwright adapters. Keep integrations optional and prove utility across domains before claiming improvement.
 
