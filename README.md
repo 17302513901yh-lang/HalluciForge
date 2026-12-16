@@ -3,6 +3,12 @@ Turn speculative AI ideas into testable, evidence-led innovation.
 
 **Built for humans. Optimized for agents. Open to everyone.** MIT, local-first, model- and domain-independent.
 
+## Agent-first, with humans in control
+
+- **Discoverable tools with typed inputs.** Small tools have explicit input schemas, focused jobs, and a shared local core. An agent can choose one tool and pass predictable, structured results to the next step.
+- **Inspectable handoffs.** Carry hypotheses, caller-supplied evidence, provenance, uncertainty, and explicit status labels in records a person or another agent can inspect. A citation or a reported result is not verification.
+- **No authority by calling a tool.** Tools can propose tests and report declared risks; they do not grant permission, run experiments, or publish. People and the host decide what may happen next.
+
 ## Experimental MVP
 Twenty-one tools share one pure core across SDK, CLI and experimental legacy stdio MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.
 
