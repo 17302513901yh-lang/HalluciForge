@@ -1,7 +1,6 @@
 {
   "name": "halluciforge",
   "version": "0.2.0",
-  "private": true,
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -26,5 +25,9 @@
     "src/core.mjs",
     "src/innovation.mjs",
     "src/tools.mjs"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
 }

@@ -1,8 +1,8 @@
 # Testing the npm package
 
 HalluciForge needs Node.js 22 or later. This repository can produce a local
-npm tarball, but does not publish to the npm registry. The private-package
-guard remains on deliberately.
+npm tarball. Registry publication is a separate, manually approved release
+step after the Node 22/24 checks pass; CI never publishes automatically.
 
 From a trusted checkout:
 
