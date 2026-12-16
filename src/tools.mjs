@@ -9,6 +9,11 @@ const dossier=obj({schemaVersion:{const:1},hypothesis,evidence:{type:"array",ite
 const tool=(name,description,inputSchema)=>({name,description,inputSchema,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}});
 export const tools=[
 tool("hf_capture","Capture an unverified hypothesis from an observation. Returns a portable dossier; does not establish facts.",obj({id,domain:text,observation:text,claim:text,proposer:id,assumptions:{type:"array",items:text,maxItems:30}},["id","domain","observation","claim","proposer"])),
+tool("hf_harvest","Separate an unverified original claim, a caller-reported correction and an optional speculative hypothesis with a falsification test. Does not verify, generate ideas or run experiments.",obj({
+  original:obj({id,text}),
+  correction:obj({text,basis:text}),
+  innovation:obj({id,domain:{...text,maxLength:100},proposer:id,mechanism:text,prediction:text,assumptions:{type:"array",items:text,maxItems:30},falsifier:test},["id","domain","proposer","mechanism","prediction","falsifier"])
+},["original"])),
 tool("hf_plan","Define falsifiable numeric tests before recording evidence. Returns updated dossier.",obj({dossier,tests:{type:"array",items:test,maxItems:30}})),
 tool("hf_record","Append a caller-reported measurement with source and observer identity. Does not authenticate evidence.",obj({dossier,evidence:ev})),
 tool("hf_assess","Assess reported support and counterevidence without asserting verification.",obj({dossier})),
