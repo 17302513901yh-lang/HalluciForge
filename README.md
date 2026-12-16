@@ -18,6 +18,7 @@ Seventeen tools share one pure core across SDK, CLI and experimental legacy stdi
 
 | Tool | Purpose |
 | --- | --- |
+| `hf_epistemic_split` | Validate six caller-proposed fragment labels. Citations are unverified references, and proposed actions are never authorized. It does not classify free-form text automatically. |
 | `hf_harvest` | Separate an unverified premise, a caller-reported correction, and an optional speculative hypothesis with a falsifier. Pass in a candidate mechanism; HalluciForge does not invent or verify it in this step. |
 | `hf_generate` | Generate bounded speculative candidates by combining caller-supplied mechanisms and predictions; optional external model proposals remain unverified. |
 | `hf_abduce` | Order candidate explanations by declared observation coverage and contradictions; no truth ranking. |
