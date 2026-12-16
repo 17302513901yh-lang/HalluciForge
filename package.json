@@ -1,7 +1,6 @@
 {
   "name": "halluciforge",
-  "version": "0.2.0",
-  "private": true,
+  "version": "0.3.0",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -13,6 +12,27 @@
   },
   "scripts": {
     "test": "node --test",
-    "benchmark": "node bench/synthetic.mjs"
+    "benchmark": "node bench/synthetic.mjs",
+    "pack:check": "node scripts/check-package.mjs"
+  },
+  "description": "Local-first toolkit for turning hypotheses into traceable evidence and experiments",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laaielichter/HalluciForge.git"
+  },
+  "files": [
+    "src/cli.mjs",
+    "src/core.mjs",
+    "src/epistemic-split.mjs",
+    "src/evidence-links.mjs",
+    "src/experiment-register.mjs",
+    "src/innovation.mjs",
+    "src/paired-summary.mjs",
+    "src/source-evidence.mjs",
+    "src/tools.mjs"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }
