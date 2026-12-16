@@ -14,7 +14,7 @@ Nineteen tools share one pure core across SDK, CLI and experimental legacy stdio
 | hf_assess | Surface missing tests, self-reports, support and counterevidence |
 | hf_compare | Compare competing hypotheses without claiming a winner |
 
-## Agentic expansion (0.2.0 development)
+## Agentic expansion
 
 | Tool | Purpose |
 | --- | --- |
@@ -51,14 +51,14 @@ SDK: `import { run } from "./src/core.mjs";` then `run("hf_capture", input)`. Pa
 
 **[Project website](https://laaielichter.github.io/HalluciForge/) · [npm v0.2.0](https://www.npmjs.com/package/halluciforge/v/0.2.0)**
 
-The published npm release has 17 tools. The repository and pending changes may differ from that package. To try the pinned release with Node.js 22+:
+The published npm release **v0.2.0 contains 17 tools**. The GitHub `main` branch exposes **19 tools**, including `hf_harvest` and `hf_epistemic_split`. Those two tools are available from a GitHub checkout, not from v0.2.0. To try the pinned release with Node.js 22+:
 
 ```sh
 npm install halluciforge@0.2.0
 npx halluciforge tools
 ```
 
-The development track covers [harvesting a testable mechanism from an unverified claim](https://github.com/laaielichter/HalluciForge/pull/5), [separating caller-labeled claim types](https://github.com/laaielichter/HalluciForge/pull/7), and [paired scoring with held-out answer labels](https://github.com/laaielichter/HalluciForge/pull/6). These changes are **not included in v0.2.0**. Follow the [research handoff](https://github.com/laaielichter/HalluciForge/pull/3) for scope and acceptance criteria. The benchmark work does not establish model superiority.
+The [paired scorer](https://github.com/laaielichter/HalluciForge/pull/6), [source byte fingerprinting](https://github.com/laaielichter/HalluciForge/pull/9), and [experiment criteria digest](https://github.com/laaielichter/HalluciForge/pull/10) are internal development helpers on `main`. They are not additional SDK, CLI or MCP tools, and are not part of npm v0.2.0. The scorer does not establish model superiority; fingerprints do not verify a source; criteria digests do not timestamp or authorize experiments. See the [research handoff](https://github.com/laaielichter/HalluciForge/pull/3) for development scope.
 
 
 ## Trust boundaries
@@ -70,4 +70,4 @@ Reported support is not truth. Caller-supplied identity and source are not authe
 ## Roadmap
 Independent evidence adapters and authentication, richer model adapters and qualitative evidence, external evaluation sets, modern MCP interoperability and optional Reverseport/Godotwright adapters. Keep integrations optional and prove utility across domains before claiming improvement.
 
-[Research and design notes](docs/research.md) ┬À [MIT](LICENSE)
+[Research and design notes](docs/research.md) | [MIT](LICENSE)
