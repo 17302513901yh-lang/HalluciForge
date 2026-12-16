@@ -31,7 +31,7 @@ Twenty-one tools share one pure core across SDK, CLI and experimental legacy std
 | `hf_analogize` | Find structural motif overlaps and propose explicit cross-domain transfer hypotheses. |
 | `hf_experiment_register` | Return declared experiment criteria and a reproducible SHA-256 digest. `registeredAt` is caller-supplied, not a trusted timestamp; nothing is stored, authorized or executed. |
 | `hf_source_ingest` | Fingerprint caller-supplied canonical base64 bytes locally (up to 128 KiB). An optional expected SHA-256 checks byte identity, not truth, origin or license. No fetching or persistence. |
-| `hf_provenance` | Map claims to caller-reported source clusters and identify missing or conflicting evidence. |
+| `hf_provenance` | Map claims to caller-reported source clusters and identify missing or conflicting evidence. Set `includeLinks: true` on the development branch to retain explicit links. |
 | `hf_verify` | Triage declared evidence with source-cluster and reviewer diversity checks; does not authenticate. |
 | `hf_counter` | Build falsification, alternative mechanism, confounder and boundary test requests. |
 | `hf_novelty` | Compute transparent lexical overlap with supplied prior-art descriptions, not legal or scientific novelty. |
@@ -68,6 +68,8 @@ npx halluciforge tools
 
 The [paired scorer](https://github.com/laaielichter/HalluciForge/pull/6) is an internal development helper on `main`, not an additional SDK, CLI or MCP tool. It is not part of npm v0.2.0 and does not establish model superiority. `hf_experiment_register` exposes the [experiment criteria digest](https://github.com/laaielichter/HalluciForge/pull/10) without establishing prior registration or authorizing runs. See the [research handoff](https://github.com/laaielichter/HalluciForge/pull/3) for development scope.
 
+
+An opt-in `hf_provenance` link records the declared claim ID, source ID, relation, and exact excerpt. Identical assertions share one stable link ID and duplicates are collapsed; opposing or unknown relations remain separate. Link IDs fingerprint the assertion tuple, not the underlying source or claim content. The caller supplies links; the tool never infers, verifies, or authorizes them. Ordinary calls without `includeLinks` keep the existing response shape.
 
 ## Trust boundaries
 Reported support is not truth. Caller-supplied identity and source are not authenticated; distinct observer labels do not establish actual independence. Every assessment returns verified:false. No autonomous high-risk experiments. Use qualified review where necessary. Hypothesis comparison is only comparable under identical declared tests; it does not establish experimental comparability or novelty.
