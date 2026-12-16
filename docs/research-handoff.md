@@ -30,3 +30,20 @@ Base: `7359b3e1fb6e63e40e8fc643bbede70030651e45` (merged PR #2). On Windows with
 The two handoff archives were inspected without executing content. They contain research reports and source references; the second adds a vNext backlog. Neither contains a source-code tree, so there is no code archive to overlay and no reason to rebuild the 17 tools already merged in #2.
 
 The first implementation slices are an evidence/provenance contract with synthetic fixtures and a protocol gap check based on primary documentation. Keep benchmark work separate: add held-out cases and negative controls before measuring real-world effectiveness. Treat the second report's recommendations as candidates; reconcile them against current open work and do not create one issue per backlog row. Distribution stays unchanged until release checks pass.
+
+
+## Creative discovery track
+
+**Don’t just eliminate hallucinations. Forge them into discoveries.**
+
+Treat factual correction and idea extraction as separate outputs. If a candidate cites an unconfirmed API, preserve the original claim as unverified, record the correction separately, and extract the mechanism as a new hypothesis with its own ID, assumptions and lineage. Never promote the new hypothesis to evidence. If a premise is unsafe, do not develop its harmful aspect.
+
+| ID | Owner | Deliverable and release gate |
+| --- | --- | --- |
+| HF-06 | Hypotheses / local Qwen | Design the smallest `hf_harvest` contract and synthetic fixtures. Separate original claim, verification status, correction, speculative mechanism, hypothesis ID and falsifier. Preserve unknowns. Start with a fictional performance API, a logistics idea and an education example. Local deterministic tests must show that correcting a premise does not erase its useful mechanism or certify the hypothesis. |
+| HF-07 | Provenance / local Qwen | Specify source bytes and lineage: stable SHA-256, license and explicit authentication state, then claim graph and immutable experiment registration. SHA-256 proves byte identity, not accuracy or origin. Preserve `hf_provenance` and `hf_plan` behavior; test deduplication, contradictory evidence, shared origin and versioned amendments. |
+| HF-08 | Benchmark / local Qwen | Design a frozen, blinded baseline comparison: same model, inputs and compute budget with and without HalluciForge. Independently score unsupported claims, originality, usefulness and reproduced results. Separate exploratory from held-out cases; report losses, uncertainty and resource use. No real-world superiority claims from synthetic fixtures. |
+| HF-09 | SDK / documentation | Design six lightweight mode presets over shared capabilities: Guardian (correct), Discovery (extract), Dream (explore with speculation labels), Scientist (test), Forge (propose a prototype), and Evolution (iterate under a fixed round and resource budget). Verify MCP protocol separately under HF-01; preserve existing CLI, SDK and MCP contracts. No mode grants extra rights or automatic execution. |
+| HF-10 | Integration / local Qwen | Define one opt-in, synthetic Godot example: HalluciForge captures a speculative mechanism, Reverseport inventories public comparable techniques, Godotwright drafts a reviewed prototype, and Optimizer measures repeated A/B tests. Return supporting and contradicting measurements to HalluciForge. The kernel must pass without any of the plugins installed. |
+
+Sequence: HF-06 and HF-07 independently; HF-08 fixture design in parallel; HF-09 and HF-10 only once evidence states are stable. Consider `hf_mutate` and `hf_reverse` next as explicit transformations with preserved ancestry. Extend existing `hf_analogize`, `hf_counter` and `hf_verify` before exposing overlapping cross-domain or grounding tool names. Defer evolutionary loops, swarms, materialization, persistent memory and other broader proposals until justified by evidence, bounded operation and independent review. This is a staged design backlog, not a feature announcement. Prototype only benign tasks in an isolated offline copy; adapters are optional and there is no paid dependency, external research upload, or automatic publish.
