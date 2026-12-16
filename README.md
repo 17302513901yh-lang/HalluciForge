@@ -59,7 +59,7 @@ SDK: `import { run } from "./src/core.mjs";` then `run("hf_capture", input)`. Pa
 
 **[Project website](https://laaielichter.github.io/HalluciForge/) · [npm versions](https://www.npmjs.com/package/halluciforge?activeTab=versions)**
 
-The published npm release **v0.2.0 contains 17 tools**. The GitHub `main` branch exposes **21 tools**, including `hf_harvest`, `hf_epistemic_split`, `hf_source_ingest` and `hf_experiment_register`. Those four tools are available from a GitHub checkout, not from v0.2.0. To try the pinned release with Node.js 22+:
+Version 0.3.0 packages **21 tools**, including `hf_harvest`, `hf_epistemic_split`, `hf_source_ingest` and `hf_experiment_register`. Check the npm versions page for availability before installing. Use Node.js 22+:
 
 ```sh
 npm install halluciforge@0.3.0
