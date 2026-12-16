@@ -1,0 +1,17 @@
+{
+  "name": "halluciforge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": "./src/core.mjs",
+  "bin": {
+    "halluciforge": "./src/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

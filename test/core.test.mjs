@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {run} from "../src/core.mjs";
+const capture=(domain="engineering",id="h1")=>run("hf_capture",{id,domain,observation:"slow process",claim:"alternative improves metric",proposer:"agentA"});
+const plan=d=>run("hf_plan",{dossier:d,tests:[{id:"t1",procedure:"controlled trial",metric:"time",unit:"s",operator:"<=",threshold:5}]});
+const record=(d,id,observer,value,unit="s")=>run("hf_record",{dossier:d,evidence:{id,testId:"t1",observer,source:"synthetic:"+id,method:"controlled trial",value,unit}});
+const assess=d=>run("hf_assess",{dossier:d});
+for(const domain of ["software","engineering","education"])test("domain-independent "+domain,()=>{const d=plan(capture(domain));assert.equal(assess(d).status,"insufficient_evidence");const a=assess(record(d,"e1","agentB",4));assert.equal(a.status,"support_reported_for_all_tests");assert.equal(a.verified,false);});
+test("self reports and contradiction remain visible",()=>{const d=plan(capture());const s=record(d,"e1","agentA",4);assert.equal(assess(s).results[0].status,"self_report_only");const a=record(s,"e2","agentB",4);assert.equal(assess(record(a,"e3","agentC",6)).status,"conflicting_reports");assert.equal(assess(record(d,"e4","agentB",6)).status,"counterevidence_reported");});
+test("reject invalid units, duplicate IDs and changing tested plan",()=>{const d=plan(capture());assert.throws(()=>record(d,"e1","agentB",4,"ms"));const e=record(d,"e1","agentB",4);assert.throws(()=>record(e,"e1","agentC",5));assert.throws(()=>plan(e));assert.throws(()=>record(d,"e2","agentB",Infinity));});
+test("comparison does not select a winner",()=>{const a=plan(capture()),b=plan(capture("engineering","h2"));const r=run("hf_compare",{dossiers:[a,b]});assert.equal(r.comparable,true);assert.equal(r.winner,null);assert.equal(run("hf_compare",{dossiers:[a,plan(capture("software","h3"))]}).comparable,false);});
+test("stdio MCP smoke",()=>{const req=[{jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2025-11-25"}},{jsonrpc:"2.0",method:"notifications/initialized"},{jsonrpc:"2.0",id:2,method:"tools/list"},{jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"hf_assess",arguments:{dossier:plan(capture())}}}];const p=spawnSync(process.execPath,["src/cli.mjs","mcp"],{input:req.map(JSON.stringify).join("\n")+"\n",encoding:"utf8",timeout:5000});assert.equal(p.status,0,p.stderr);const out=p.stdout.trim().split("\n").map(JSON.parse);assert.equal(out.length,3);assert.equal(out[1].result.tools.length,5);assert.equal(JSON.parse(out[2].result.content[0].text).verified,false);});

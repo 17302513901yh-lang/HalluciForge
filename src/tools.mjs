@@ -1,0 +1,15 @@
+const text={type:"string",minLength:1,maxLength:2000};
+const id={type:"string",pattern:"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$",maxLength:100};
+const obj=(properties,required=Object.keys(properties))=>({type:"object",properties,required,additionalProperties:false});
+const test=obj({id,procedure:text,metric:text,unit:text,operator:{enum:[">=","<=","=="]},threshold:{type:"number"}});
+const ev=obj({id,testId:id,observer:id,source:text,method:text,value:{type:"number"},unit:text});
+const hypothesis=obj({id,domain:text,observation:text,claim:text,proposer:id,assumptions:{type:"array",items:text,maxItems:30},tests:{type:"array",items:test,maxItems:30}});
+const dossier=obj({schemaVersion:{const:1},hypothesis,evidence:{type:"array",items:ev,maxItems:200}});
+const tool=(name,description,inputSchema)=>({name,description,inputSchema,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}});
+export const tools=[
+tool("hf_capture","Capture an unverified hypothesis from an observation. Returns a portable dossier; does not establish facts.",obj({id,domain:text,observation:text,claim:text,proposer:id,assumptions:{type:"array",items:text,maxItems:30}},["id","domain","observation","claim","proposer"])),
+tool("hf_plan","Define falsifiable numeric tests before recording evidence. Returns updated dossier.",obj({dossier,tests:{type:"array",items:test,maxItems:30}})),
+tool("hf_record","Append a caller-reported measurement with source and observer identity. Does not authenticate evidence.",obj({dossier,evidence:ev})),
+tool("hf_assess","Assess reported support and counterevidence without asserting verification.",obj({dossier})),
+tool("hf_compare","Compare alternative hypotheses under identical declared test definitions. Never auto-selects a winner.",obj({dossiers:{type:"array",items:dossier,minItems:2,maxItems:20}}))
+];
