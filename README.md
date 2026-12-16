@@ -43,9 +43,23 @@ node src/cli.mjs tools
 echo '{"id":"h1","domain":"education","observation":"long practice sessions","claim":"shorter sessions improve completion","proposer":"researcher"}' | node src/cli.mjs hf_capture
 node src/cli.mjs mcp
 ```
-For MCP clients configure the command `node` with arguments `["/absolute/path/to/HalluciForge/src/cli.mjs","mcp"]`. Experimental legacy protocol (2025-11-25 and earlier); client conformance and modern protocol support are not yet established. No npm or registry release is claimed.
+For MCP clients configure the command `node` with arguments `["/absolute/path/to/HalluciForge/src/cli.mjs","mcp"]`. Experimental legacy protocol (2025-11-25 and earlier); client conformance and modern protocol support are not yet established. Client registry listing is not implied by npm availability.
 
 SDK: `import { run } from "./src/core.mjs";` then `run("hf_capture", input)`. Pass returned dossier into the next call; the server does not retain state.
+
+## Release and development status
+
+**[Project website](https://laaielichter.github.io/HalluciForge/) · [npm v0.2.0](https://www.npmjs.com/package/halluciforge/v/0.2.0)**
+
+The published npm release has 17 tools. The repository and pending changes may differ from that package. To try the pinned release with Node.js 22+:
+
+```sh
+npm install halluciforge@0.2.0
+npx halluciforge tools
+```
+
+The development track covers [harvesting a testable mechanism from an unverified claim](https://github.com/laaielichter/HalluciForge/pull/5), [separating caller-labeled claim types](https://github.com/laaielichter/HalluciForge/pull/7), and [paired scoring with held-out answer labels](https://github.com/laaielichter/HalluciForge/pull/6). These changes are **not included in v0.2.0**. Follow the [research handoff](https://github.com/laaielichter/HalluciForge/pull/3) for scope and acceptance criteria. The benchmark work does not establish model superiority.
+
 
 ## Trust boundaries
 Reported support is not truth. Caller-supplied identity and source are not authenticated; distinct observer labels do not establish actual independence. Every assessment returns verified:false. No autonomous high-risk experiments. Use qualified review where necessary. Hypothesis comparison is only comparable under identical declared tests; it does not establish experimental comparability or novelty.
