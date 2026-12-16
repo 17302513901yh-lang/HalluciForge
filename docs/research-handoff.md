@@ -24,3 +24,9 @@ Apply the pattern to other plugins only where a concrete benefit and independent
 ## Verified baseline
 
 Base: `7359b3e1fb6e63e40e8fc643bbede70030651e45` (merged PR #2). On Windows with Node 24.19.0, all 25 tests passed and the legacy stdio endpoint returned 17 tools. The pre-initialization `server/discover` probe did not succeed. The six-case synthetic benchmark reproduced 0.8333 baseline and 0.6667 candidate accuracy, one win, two losses and three ties. This verifies the fixture, not model quality. No release, live integration or modern protocol conformance is claimed.
+
+## Research intake outcome (2026-12-16)
+
+The two handoff archives were inspected without executing content. They contain research reports and source references; the second adds a vNext backlog. Neither contains a source-code tree, so there is no code archive to overlay and no reason to rebuild the 17 tools already merged in #2.
+
+The first implementation slices are an evidence/provenance contract with synthetic fixtures and a protocol gap check based on primary documentation. Keep benchmark work separate: add held-out cases and negative controls before measuring real-world effectiveness. Treat the second report's recommendations as candidates; reconcile them against current open work and do not create one issue per backlog row. Distribution stays unchanged until release checks pass.
