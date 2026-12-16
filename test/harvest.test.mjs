@@ -10,7 +10,7 @@ const fixture = (prefix, domain, fabricatedClaim, mechanism) => ({
     id:prefix+"-idea",domain,proposer:"fixture",
     mechanism,prediction:"The mechanism reduces time under a controlled trial.",
     assumptions:["Inputs stay fixed across the comparison."],
-    falsifier:{id:"timing",procedure:"Compare median time for five paired trials.",metric:"seconds saved",unit:"s",operator:">=",threshold:1}
+    supportCriterion:{id:"timing",procedure:"Compare median time for five paired trials.",metric:"seconds saved",unit:"s",operator:">=",threshold:1}
   }
 });
 const cases = [
@@ -38,14 +38,14 @@ test("unknown stays unknown; correction-only does not force an idea",()=>{
   assert.equal(run("hf_harvest",{original:cases[0].original}).correction,null);
   assert.equal(run("hf_harvest",{original:cases[0].original,correction:cases[0].correction}).candidate,null);
 });
-test("reject injected statuses and evidence, reused IDs and malformed falsifiers",()=>{
+test("reject injected statuses and evidence, reused IDs and malformed supportCriterions",()=>{
   for (const edit of [
     i=>{i.original.status="verified"},
     i=>{i.correction.verified=true},
     i=>{i.innovation.evidence=[]},
     i=>{i.innovation.id=i.original.id},
-    i=>{i.innovation.falsifier.threshold=NaN},
-    i=>{i.innovation.falsifier.operator="!"},
+    i=>{i.innovation.supportCriterion.threshold=NaN},
+    i=>{i.innovation.supportCriterion.operator="!"},
     i=>{i.innovation=null},
   ]) {
     const i=structuredClone(cases[0]); edit(i);
@@ -67,4 +67,12 @@ test("CLI and legacy MCP give identical harvest results without reporting eviden
   const [,listed,called]=mcp.stdout.trim().split("\n").map(JSON.parse);
   assert.ok(listed.result.tools.some(t=>t.name==="hf_harvest"&&t.annotations.openWorldHint===false));
   assert.deepEqual(called.result.structuredContent,expected);
+});
+test("support criterion polarity is explicit and failing measurements are counterevidence",()=>{
+  const d=run("hf_harvest",cases[0]).candidate.dossier;
+  const report={id:"measure",testId:"timing",observer:"peer",source:"synthetic fixture",method:"paired timing",unit:"s"};
+  const good=run("hf_record",{dossier:d,evidence:{...report,value:2}});
+  const bad=run("hf_record",{dossier:d,evidence:{...report,value:0}});
+  assert.equal(run("hf_assess",{dossier:good}).results[0].status,"support_reported");
+  assert.equal(run("hf_assess",{dossier:bad}).results[0].status,"counterevidence_reported");
 });

@@ -33,12 +33,12 @@ export const { run } = (function engine(){
       }
       let candidate = null;
       if (Object.hasOwn(args,"innovation")) {
-        const i = strict(args.innovation,["id","domain","proposer","mechanism","prediction","assumptions","falsifier"],"innovation");
+        const i = strict(args.innovation,["id","domain","proposer","mechanism","prediction","assumptions","supportCriterion"],"innovation");
         const id = ident(i.id,"innovation.id");
         if (id === original.id) fail("Innovation ID must differ from original ID");
         const mechanism = str(i.mechanism,"innovation.mechanism");
-        const falsifier = test(strict(i.falsifier,["id","procedure","metric","unit","operator","threshold"],"falsifier"));
-        const h = hypothesis({id,domain:i.domain,proposer:i.proposer,observation:mechanism,claim:i.prediction,assumptions:i.assumptions,tests:[falsifier]});
+        const supportCriterion = test(strict(i.supportCriterion,["id","procedure","metric","unit","operator","threshold"],"supportCriterion"));
+        const h = hypothesis({id,domain:i.domain,proposer:i.proposer,observation:mechanism,claim:i.prediction,assumptions:i.assumptions,tests:[supportCriterion]});
         candidate = {derivedFrom:original.id,status:"speculative",dossier:{schemaVersion:1,hypothesis:h,evidence:[]}};
       }
       return {schemaVersion:1,original,correction,candidate,verified:false};

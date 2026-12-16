@@ -4,7 +4,7 @@ Turn speculative AI ideas into testable, evidence-led innovation.
 **Built for humans. Optimized for agents. Open to everyone.** MIT, local-first, model- and domain-independent.
 
 ## Experimental MVP
-Seventeen tools share one pure core across SDK, CLI and experimental legacy stdio MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.
+Nineteen tools share one pure core across SDK, CLI and experimental legacy stdio MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.
 
 | Tool | Purpose |
 | --- | --- |
@@ -19,7 +19,7 @@ Seventeen tools share one pure core across SDK, CLI and experimental legacy stdi
 | Tool | Purpose |
 | --- | --- |
 | `hf_epistemic_split` | Validate six caller-proposed fragment labels. Citations are unverified references, and proposed actions are never authorized. It does not classify free-form text automatically. |
-| `hf_harvest` | Separate an unverified premise, a caller-reported correction, and an optional speculative hypothesis with a falsifier. Pass in a candidate mechanism; HalluciForge does not invent or verify it in this step. |
+| `hf_harvest` | Separate an unverified premise, a caller-reported correction, and an optional speculative hypothesis with a support criterion. A failed criterion counts against the hypothesis. Pass in a candidate mechanism; HalluciForge does not invent or verify it in this step. |
 | `hf_generate` | Generate bounded speculative candidates by combining caller-supplied mechanisms and predictions; optional external model proposals remain unverified. |
 | `hf_abduce` | Order candidate explanations by declared observation coverage and contradictions; no truth ranking. |
 | `hf_analogize` | Find structural motif overlaps and propose explicit cross-domain transfer hypotheses. |
@@ -56,4 +56,4 @@ Reported support is not truth. Caller-supplied identity and source are not authe
 ## Roadmap
 Independent evidence adapters and authentication, richer model adapters and qualitative evidence, external evaluation sets, modern MCP interoperability and optional Reverseport/Godotwright adapters. Keep integrations optional and prove utility across domains before claiming improvement.
 
-[Research and design notes](docs/research.md) · [MIT](LICENSE)
+[Research and design notes](docs/research.md) ┬À [MIT](LICENSE)
