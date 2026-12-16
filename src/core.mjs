@@ -17,6 +17,32 @@ export const { run } = (function engine(){
     return {hypothesisId:h.id,status,results,verified:false,limitations:["Evidence is supplied by callers; source authenticity, observer independence and experimental quality are not verified.","Passing a specified test does not establish truth, novelty or safety."],nextAction:status==="support_reported_for_all_tests"?"Independently authenticate sources and replicate before accepting the claim.":status==="counterevidence_reported"||status==="conflicting_reports"?"Investigate counterevidence and competing explanations; do not promote the claim.":"Collect independent observations for missing tests."}};
   function run(name,args){obj(args,"arguments");switch(name){
     case "hf_capture":return {schemaVersion:1,hypothesis:hypothesis({...args,tests:[]}),evidence:[]};
+    case "hf_harvest": {
+      const strict = (value, keys, label) => {
+        obj(value,label);
+        if (Object.keys(value).some(key => !keys.includes(key))) fail("Unsupported " + label + " field");
+        return value;
+      };
+      strict(args,["original","correction","innovation"],"harvest");
+      const source = strict(args.original,["id","text"],"original");
+      const original = {id:ident(source.id,"original.id"),text:str(source.text,"original.text"),status:"unverified"};
+      let correction = null;
+      if (Object.hasOwn(args,"correction")) {
+        const c = strict(args.correction,["text","basis"],"correction");
+        correction = {text:str(c.text,"correction.text"),basis:str(c.basis,"correction.basis"),status:"caller_reported",verified:false};
+      }
+      let candidate = null;
+      if (Object.hasOwn(args,"innovation")) {
+        const i = strict(args.innovation,["id","domain","proposer","mechanism","prediction","assumptions","supportCriterion"],"innovation");
+        const id = ident(i.id,"innovation.id");
+        if (id === original.id) fail("Innovation ID must differ from original ID");
+        const mechanism = str(i.mechanism,"innovation.mechanism");
+        const supportCriterion = test(strict(i.supportCriterion,["id","procedure","metric","unit","operator","threshold"],"supportCriterion"));
+        const h = hypothesis({id,domain:i.domain,proposer:i.proposer,observation:mechanism,claim:i.prediction,assumptions:i.assumptions,tests:[supportCriterion]});
+        candidate = {derivedFrom:original.id,status:"speculative",dossier:{schemaVersion:1,hypothesis:h,evidence:[]}};
+      }
+      return {schemaVersion:1,original,correction,candidate,verified:false};
+    }
     case "hf_plan":{const d=dossier(args.dossier);if(d.evidence.length)fail("Cannot alter a plan after evidence; create a new hypothesis version");return {...d,hypothesis:hypothesis({...d.hypothesis,tests:args.tests})};}
     case "hf_record":{const d=dossier(args.dossier);return dossier({...d,evidence:[...d.evidence,evidence(args.evidence,d.hypothesis)]});}
     case "hf_assess":return assess(args.dossier);
