@@ -4,7 +4,7 @@ Turn speculative AI ideas into testable, evidence-led innovation.
 **Built for humans. Optimized for agents. Open to everyone.** MIT, local-first, model- and domain-independent.
 
 ## Experimental MVP
-Five tools share one pure core across SDK, CLI and experimental legacy stdio MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.
+Seventeen tools share one pure core across SDK, CLI and experimental legacy stdio MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.
 
 | Tool | Purpose |
 | --- | --- |
@@ -13,6 +13,25 @@ Five tools share one pure core across SDK, CLI and experimental legacy stdio MCP
 | hf_record | Append attributed measurements with source, method and exact unit |
 | hf_assess | Surface missing tests, self-reports, support and counterevidence |
 | hf_compare | Compare competing hypotheses without claiming a winner |
+
+## Agentic expansion (0.2.0 development)
+
+| Tool | Purpose |
+| --- | --- |
+| `hf_generate` | Generate bounded speculative candidates by combining caller-supplied mechanisms and predictions; optional external model proposals remain unverified. |
+| `hf_abduce` | Order candidate explanations by declared observation coverage and contradictions; no truth ranking. |
+| `hf_analogize` | Find structural motif overlaps and propose explicit cross-domain transfer hypotheses. |
+| `hf_provenance` | Map claims to caller-reported source clusters and identify missing or conflicting evidence. |
+| `hf_verify` | Triage declared evidence with source-cluster and reviewer diversity checks; does not authenticate. |
+| `hf_counter` | Build falsification, alternative mechanism, confounder and boundary test requests. |
+| `hf_novelty` | Compute transparent lexical overlap with supplied prior-art descriptions, not legal or scientific novelty. |
+| `hf_feasibility` | Separate criterion estimates, confidence, unknowns and blockers without a truth score. |
+| `hf_route` | Choose a compact sequence of tools for an explicit research goal. |
+| `hf_preflight` | Review declared workflow side effects and risks; advisory only, no execution or authority grant. |
+| `hf_feedback` | Compute Brier score and a bounded calibration suggestion from labeled predictions. |
+| `hf_benchmark` | Compare paired candidate and baseline labels against supplied expected outcomes. |
+
+The expansion provides bounded hypothesis generation, abductive reasoning, cross-domain transfer, provenance, verification and falsification triage, novelty, feasibility, advisory workflow checks, calibration and paired evaluation. Caller-supplied reports are never authenticated by the engine. No network or code is executed; preflight does not grant authorization. `npm run benchmark` runs a synthetic comparison, not a performance or superiority claim.
 
 ## Local use
 Requires Node.js 22+; no runtime dependencies.
@@ -33,6 +52,6 @@ Reported support is not truth. Caller-supplied identity and source are not authe
 [Reverseport](https://github.com/laaielichter/Reverseport) and [Godotwright](https://github.com/laaielichter/Godotwright) are independent MIT projects and potential optional integration partners, not dependencies. No runtime integration has been verified.
 
 ## Roadmap
-Independent evidence adapters and authentication, hypothesis generation/refinement with caller-selected models, qualitative evidence, reproducible benchmark harnesses, modern MCP interoperability and optional Reverseport/Godotwright adapters. Keep integrations optional and prove utility across domains before claiming improvement.
+Independent evidence adapters and authentication, richer model adapters and qualitative evidence, external evaluation sets, modern MCP interoperability and optional Reverseport/Godotwright adapters. Keep integrations optional and prove utility across domains before claiming improvement.
 
 [Research and design notes](docs/research.md) · [MIT](LICENSE)

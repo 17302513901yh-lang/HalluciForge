@@ -1,3 +1,4 @@
+import { innovationTools } from "./innovation.mjs";
 const text={type:"string",minLength:1,maxLength:2000};
 const id={type:"string",pattern:"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$",maxLength:100};
 const obj=(properties,required=Object.keys(properties))=>({type:"object",properties,required,additionalProperties:false});
@@ -12,4 +13,5 @@ tool("hf_plan","Define falsifiable numeric tests before recording evidence. Retu
 tool("hf_record","Append a caller-reported measurement with source and observer identity. Does not authenticate evidence.",obj({dossier,evidence:ev})),
 tool("hf_assess","Assess reported support and counterevidence without asserting verification.",obj({dossier})),
 tool("hf_compare","Compare alternative hypotheses under identical declared test definitions. Never auto-selects a winner.",obj({dossiers:{type:"array",items:dossier,minItems:2,maxItems:20}}))
+,...innovationTools
 ];

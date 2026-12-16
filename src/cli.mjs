@@ -14,14 +14,14 @@ if(mode==="mcp"){
     if(!Object.hasOwn(q,"id"))continue;
     const id=q.id;
     let result;
-    if(q.method==="initialize"){const requested=q.params?.protocolVersion;const versions=["2025-11-25","2025-06-18","2025-03-26","2024-11-05"];initialized=true;result={protocolVersion:versions.includes(requested)?requested:versions[0],capabilities:{tools:{}},serverInfo:{name:"halluciforge",version:"0.1.0"},instructions:"All evidence is caller-reported; never treat support as independently verified."};}
+    if(q.method==="initialize"){const requested=q.params?.protocolVersion;const versions=["2025-11-25","2025-06-18","2025-03-26","2024-11-05"];initialized=true;result={protocolVersion:versions.includes(requested)?requested:versions[0],capabilities:{tools:{}},serverInfo:{name:"halluciforge",version:"0.2.0"},instructions:"All evidence is caller-reported; never treat support as independently verified."};}
     else if(q.method==="ping")result={};
     else if(!initialized){write(err(id,-32002,"Initialize first"));continue;}
     else if(q.method==="tools/list")result={tools};
-    else if(q.method==="tools/call"){try{const out=run(q.params?.name,q.params?.arguments??{});result={content:[{type:"text",text:JSON.stringify(out)}]};}catch(e){result={isError:true,content:[{type:"text",text:e.message}]};}}
+    else if(q.method==="tools/call"){try{const out=run(q.params?.name,q.params?.arguments??{});result={content:[{type:"text",text:JSON.stringify(out)}],structuredContent:out};}catch(e){result={isError:true,content:[{type:"text",text:e.message}]};}}
     else{write(err(id,-32601,"Method not found"));continue;}
     write({jsonrpc:"2.0",id,result});
   }
 }else if(mode==="tools"){write(tools)}
-else if(!mode||mode==="--help"){console.log("halluciforge tools | mcp | hf_capture | hf_plan | hf_record | hf_assess | hf_compare\nPass JSON arguments via stdin.");}
+else if(!mode||mode==="--help"){console.log("halluciforge tools | mcp | <tool-name>\nPass JSON arguments via stdin.");}
 else{try{let data="";for await(const chunk of process.stdin){data+=chunk;if(data.length>2_000_000)throw Error("Input too large");}write(run(mode,JSON.parse(data)));}catch(e){console.error(e.message);process.exitCode=1;}}
