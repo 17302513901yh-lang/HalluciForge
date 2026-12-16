@@ -4,7 +4,7 @@ Turn speculative AI ideas into testable, evidence-led innovation.
 **Built for humans. Optimized for agents. Open to everyone.** MIT, local-first, model- and domain-independent.
 
 ## Experimental MVP
-Twenty tools share one pure core across SDK, CLI and experimental legacy stdio MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.
+Twenty-one tools share one pure core across SDK, CLI and experimental legacy stdio MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.
 
 | Tool | Purpose |
 | --- | --- |
@@ -23,6 +23,7 @@ Twenty tools share one pure core across SDK, CLI and experimental legacy stdio M
 | `hf_generate` | Generate bounded speculative candidates by combining caller-supplied mechanisms and predictions; optional external model proposals remain unverified. |
 | `hf_abduce` | Order candidate explanations by declared observation coverage and contradictions; no truth ranking. |
 | `hf_analogize` | Find structural motif overlaps and propose explicit cross-domain transfer hypotheses. |
+| `hf_experiment_register` | Return declared experiment criteria and a reproducible SHA-256 digest. `registeredAt` is caller-supplied, not a trusted timestamp; nothing is stored, authorized or executed. |
 | `hf_source_ingest` | Fingerprint caller-supplied canonical base64 bytes locally (up to 128 KiB). An optional expected SHA-256 checks byte identity, not truth, origin or license. No fetching or persistence. |
 | `hf_provenance` | Map claims to caller-reported source clusters and identify missing or conflicting evidence. |
 | `hf_verify` | Triage declared evidence with source-cluster and reviewer diversity checks; does not authenticate. |
@@ -52,14 +53,14 @@ SDK: `import { run } from "./src/core.mjs";` then `run("hf_capture", input)`. Pa
 
 **[Project website](https://laaielichter.github.io/HalluciForge/) · [npm v0.2.0](https://www.npmjs.com/package/halluciforge/v/0.2.0)**
 
-The published npm release **v0.2.0 contains 17 tools**. The GitHub `main` branch exposes **20 tools**, including `hf_harvest`, `hf_epistemic_split` and `hf_source_ingest`. Those three tools are available from a GitHub checkout, not from v0.2.0. To try the pinned release with Node.js 22+:
+The published npm release **v0.2.0 contains 17 tools**. The GitHub `main` branch exposes **21 tools**, including `hf_harvest`, `hf_epistemic_split`, `hf_source_ingest` and `hf_experiment_register`. Those four tools are available from a GitHub checkout, not from v0.2.0. To try the pinned release with Node.js 22+:
 
 ```sh
 npm install halluciforge@0.2.0
 npx halluciforge tools
 ```
 
-The [paired scorer](https://github.com/laaielichter/HalluciForge/pull/6) and [experiment criteria digest](https://github.com/laaielichter/HalluciForge/pull/10) are internal development helpers on `main`. They are not additional SDK, CLI or MCP tools, and are not part of npm v0.2.0. The scorer does not establish model superiority; criteria digests do not timestamp or authorize experiments. See the [research handoff](https://github.com/laaielichter/HalluciForge/pull/3) for development scope.
+The [paired scorer](https://github.com/laaielichter/HalluciForge/pull/6) is an internal development helper on `main`, not an additional SDK, CLI or MCP tool. It is not part of npm v0.2.0 and does not establish model superiority. `hf_experiment_register` exposes the [experiment criteria digest](https://github.com/laaielichter/HalluciForge/pull/10) without establishing prior registration or authorizing runs. See the [research handoff](https://github.com/laaielichter/HalluciForge/pull/3) for development scope.
 
 
 ## Trust boundaries
