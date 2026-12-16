@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HalluciForge is a local-first toolkit for turning speculative AI ideas into testable hypotheses, evidence records, and reproducible comparisons.">
+<title>HalluciForge — Turn ideas into testable hypotheses</title>
+<link rel="icon" type="image/svg+xml" href="./mark.svg">
+<link rel="stylesheet" href="./site.css">
+<script src="./site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap mast">
+  <a class="brand" href="./"><img src="./mark.svg" width="32" height="32" alt="">HalluciForge</a>
+  <nav aria-label="Main"><a href="#example">Example</a><a href="#tools">Tools</a><a href="#install">Install</a><a href="https://github.com/laaielichter/HalluciForge">GitHub</a></nav>
+</header>
+<main id="main">
+<section class="hero wrap" aria-labelledby="title">
+  <div class="hero-copy"><p class="eyebrow">OPEN SOURCE · NODE.JS</p>
+  <h1 id="title">Turn a hunch<br>into a test.</h1>
+  <p class="lead">HalluciForge gives humans and AI agents a shared way to capture speculative ideas, define what could disprove them, and keep evidence separate from the claim.</p>
+  <div class="actions"><a class="button" href="#install">Install v0.2.0</a><a class="button quiet" href="#example">Walk through an example</a></div>
+  <p class="small">MIT licensed · Local-first · No required model API</p>
+  </div>
+  <article class="dossier" aria-label="Illustrative hypothesis dossier">
+    <div class="dossier-head"><span>HYPOTHESIS DOSSIER</span><span class="tag">Unverified</span></div>
+    <div class="dossier-body">
+      <p class="field">CLAIM</p><p class="claim">“Prefetching one terrain tile will reduce visible loading stalls.”</p>
+      <dl><div><dt>Control</dt><dd>Same route, prefetch off</dd></div><div><dt>Measure</dt><dd>Time until the finer tile becomes visible</dd></div><div><dt>Unknown</dt><dd>Whether a speed gain costs extra memory</dd></div></dl>
+    </div>
+    <div class="dossier-foot"><span>STATUS</span> A proposal is not evidence.</div>
+  </article>
+</section>
+<section class="wrap section" id="example" aria-labelledby="example-title">
+  <header class="section-head"><p class="eyebrow">INTERACTIVE EXAMPLE</p><h2 id="example-title">Follow an idea through the forge.</h2><p>This fictional benchmark shows what HalluciForge records at each step. The example runs in this page, not in the plugin.</p></header>
+  <div class="demo"><div class="step-controls" role="group" aria-label="Example stage">
+    <button type="button" data-step="capture" aria-pressed="true"><span>Capture</span><code>hf_capture</code></button>
+    <button type="button" data-step="plan" aria-pressed="false"><span>Plan</span><code>hf_plan</code></button>
+    <button type="button" data-step="record" aria-pressed="false"><span>Record</span><code>hf_record</code></button>
+    <button type="button" data-step="assess" aria-pressed="false"><span>Assess</span><code>hf_assess</code></button>
+  </div><div class="step-body" aria-live="polite">
+    <p class="field" id="demo-label">CAPTURE</p>
+    <h3 id="demo-title">Start with a claim you can test.</h3>
+    <p id="demo-copy">A map viewer sometimes pauses during tile changes. The proposed explanation: it requests the finer tile too late.</p>
+    <p class="demo-signal" id="demo-signal">Evidence collected: none. Status: unverified.</p>
+  </div></div>
+</section>
+<section class="wrap section" id="tools" aria-labelledby="tools-title">
+  <header class="section-head"><p class="eyebrow">TOOLKIT</p><h2 id="tools-title">17 tools, one evidence workflow.</h2><p>Use them through the JavaScript SDK or CLI, or connect an experimental legacy stdio MCP client.</p></header>
+  <div class="tool-rows">
+    <div><h3>Build and compare a dossier</h3><div><code>hf_capture</code><code>hf_plan</code><code>hf_record</code><code>hf_assess</code><code>hf_compare</code></div></div>
+    <div><h3>Explore explanations</h3><div><code>hf_generate</code><code>hf_abduce</code><code>hf_analogize</code><code>hf_novelty</code><code>hf_feasibility</code></div></div>
+    <div><h3>Challenge the evidence</h3><div><code>hf_provenance</code><code>hf_verify</code><code>hf_counter</code></div></div>
+    <div><h3>Route, calibrate and evaluate</h3><div><code>hf_route</code><code>hf_preflight</code><code>hf_feedback</code><code>hf_benchmark</code></div></div>
+  </div>
+</section>
+<section class="wrap section install" id="install" aria-labelledby="install-title">
+  <div><p class="eyebrow">QUICK START</p><h2 id="install-title">Run it locally.</h2><p>Requires Node.js 22 or newer. Install the pinned npm release and list its tools.</p>
+  <div class="outlinks"><a href="https://www.npmjs.com/package/halluciforge/v/0.2.0">npm package</a><a href="https://github.com/laaielichter/HalluciForge#local-use">SDK and MCP documentation</a></div>
+  </div>
+  <div class="terminal"><div><span>TERMINAL</span><button type="button" id="copy-install" aria-describedby="copy-result">Copy</button></div>
+  <pre><code id="install-cmd">npm install halluciforge@0.2.0
+npx halluciforge tools</code></pre><p id="copy-result" aria-live="polite"></p></div>
+</section>
+<section class="wrap section trust" aria-labelledby="trust-title"><p class="eyebrow">TRUST BOUNDARIES</p><h2 id="trust-title">Reported support is not proof.</h2>
+<p>The caller supplies observations, sources and measurements. HalluciForge does not authenticate source identity, run experiments or declare a hypothesis true. Its preflight checks are advisory. The core requires no network calls, credentials or paid API.</p>
+<p>The legacy stdio MCP interface is experimental; modern protocol and broad client conformance are not claimed.</p></section>
+</main>
+<footer class="wrap footer"><a class="brand" href="./"><img src="./mark.svg" width="26" height="26" alt="">HalluciForge</a><span>Open source under the <a href="https://github.com/laaielichter/HalluciForge/blob/main/LICENSE">MIT License</a>.</span><a href="https://github.com/laaielichter/HalluciForge/issues">Report an issue</a></footer>
+</body></html>
