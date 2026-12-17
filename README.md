@@ -1,13 +1,15 @@
 # HalluciForge
 Turn speculative AI ideas into testable, evidence-led innovation.
 
-**Built for humans. Optimized for agents. Open to everyone.** MIT, local-first, model- and domain-independent.
+**Built for autonomous agents. Clear for humans. Open to everyone.** MIT, local-first, model- and domain-independent.
 
-## Agent-first, with humans in control
+## Designed for autonomous agent workflows
+
+Autonomous worktrees are a first-class design target. HalluciForge helps agents turn speculative ideas into testable hypotheses, then carry evidence, counterevidence and unresolved questions between isolated worktrees. People can use the same local tools directly and inspect the same records. HalluciForge does not create or manage Git worktrees.
 
 - **Discoverable tools with typed inputs.** Small tools have explicit input schemas, focused jobs, and a shared local core. An agent can choose one tool and pass predictable, structured results to the next step.
 - **Inspectable handoffs.** Carry hypotheses, caller-supplied evidence, provenance, uncertainty, and explicit status labels in records a person or another agent can inspect. A citation or a reported result is not verification.
-- **No authority by calling a tool.** Tools can propose tests and report declared risks; they do not grant permission, run experiments, or publish. People and the host decide what may happen next.
+- **Bounded autonomy.** Agents can carry out permitted steps without a person shepherding every call. HalluciForge proposes tests and reports declared risks; it does not grant permission, run experiments, or publish. Execution stays within the host’s configured boundaries.
 
 ## Experimental MVP
 Twenty-one tools share one pure core across SDK, CLI and experimental legacy stdio MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.
