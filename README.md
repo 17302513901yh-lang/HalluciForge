@@ -55,6 +55,20 @@ For MCP clients configure the command `node` with arguments `["/absolute/path/to
 
 SDK: `import { run } from "./src/core.mjs";` then `run("hf_capture", input)`. Pass returned dossier into the next call; the server does not retain state.
 
+### A negative control: what should stay the same?
+
+Suppose a cache saves two reads on the input `A, B, A, B`. Would you trust that result if it also claimed a saving on `A, B, C, D`? Start each sequence with an empty cache. With no repeated keys, there should be no hits. That second sequence is the **negative control**.
+
+Run the [synthetic SDK example](test/negative-control.test.mjs) from a checkout:
+
+```sh
+node --test test/negative-control.test.mjs
+```
+
+Before recording any reports, the example registers two criteria: save at least two reads on repeated keys and exactly zero on distinct keys. It measures savings as baseline count minus candidate count. A reported saving of one on the control gives `counterevidence_reported`, even when the main target passes. Check the starting state and counting method before attributing savings to the cache.
+
+Each registration fingerprints one criterion. The caller supplies the timestamp and keeps the records; HalluciForge neither proves when registration occurred nor runs the experiment. Both outcomes are fictional and remain `verified: false`.
+
 ## Release and development status
 
 **[Project website](https://laaielichter.github.io/HalluciForge/) · [npm versions](https://www.npmjs.com/package/halluciforge?activeTab=versions)**
