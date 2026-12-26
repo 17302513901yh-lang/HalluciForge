@@ -1,10 +1,9 @@
 // Does the correction that hf_feedback suggests in one field help in another? (issue #51)
 // Made-up forecasters from a fixed seed. Run: node bench/calibration.mjs
 import { run } from "../src/core.mjs";
+import { randomFrom } from "./random.mjs";
 
-let state = 51;
-const uniform = () => { state = (state * 1103515245 + 12345) % 2147483648; return (state + 0.5) / 2147483648; };
-const normal = () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+const { uniform, normal } = randomFrom(51);
 const logit = (p) => Math.log(p / (1 - p)); const squash = (x) => 1 / (1 + Math.exp(-x)); const clip = (p) => Math.min(1, Math.max(0, p));
 // share: how often it is true. stretch above 1: too sure. shift: leans to yes.
 const FIELDS = { home: { share: 0.5, stretch: 1, shift: 0.6 }, "same field, new cases": { share: 0.5, stretch: 1, shift: 0.6 }, "same lean, rarer": { share: 0.2, stretch: 1, shift: 0.6 }, "same lean, very rare": { share: 0.05, stretch: 1, shift: 0.6 }, "too sure, no lean": { share: 0.5, stretch: 2.5, shift: 0 }, "leans the other way": { share: 0.5, stretch: 1, shift: -0.6 } };

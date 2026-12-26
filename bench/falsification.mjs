@@ -5,10 +5,9 @@
 // more strongly than the real cause. In one world in five no candidate is the cause. In one in four the measuring
 // setup gives a positive result whatever you change, which only a negative control shows.
 import { run } from "../src/core.mjs";
+import { randomFrom } from "./random.mjs";
 
-let state = 49;
-const uniform = () => { state = (state * 1103515245 + 12345) % 2147483648; return (state + 0.5) / 2147483648; };
-const normal = () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+const { uniform, normal } = randomFrom(49);
 const SETTINGS = { "plant growth": { candidates: 5, effect: 0.9, hidden: 1.2, noise: 0.7 }, "shop sales": { candidates: 6, effect: 0.7, hidden: 1.5, noise: 1 }, "machine faults": { candidates: 4, effect: 1.2, hidden: 1, noise: 0.6 }, "exam results": { candidates: 6, effect: 0.6, hidden: 0.9, noise: 1.1 } };
 const WORLDS = 500; const BUDGET = 5;
 const correlation = (x, y) => { const mean = (list) => list.reduce((a, b) => a + b) / list.length; const [mx, my] = [mean(x), mean(y)]; let [xy, xx, yy] = [0, 0, 0]; x.forEach((value, i) => { xy += (value - mx) * (y[i] - my); xx += (value - mx) ** 2; yy += (y[i] - my) ** 2; }); return xy / Math.sqrt(xx * yy); };
@@ -40,7 +39,7 @@ function refute({ watch, change, candidates }, control) {
   for (; left > 0; left -= 1) {
     const top = Math.max(...belief); if (top > 0.9) break;
     const plan = run("hf_information_value", { claims: Array.from({ length: candidates }, (_, i) => ({ id: `x${i}`, belief: belief[i] })), checks: Array.from({ length: candidates }, (_, i) => ({ id: `t${i}`, claimId: `x${i}`, ifTrue, ifFalse, cost: 1 })) });
-    const i = Number(plan.ranking[0].id.slice(1)); const positive = change(i);
+    const i = Number(plan.ranked[0].id.slice(1)); const positive = change(i);
     belief = belief.map((value, j) => value * (j === i ? (positive ? ifTrue : 1 - ifTrue) : positive ? ifFalse : 1 - ifFalse));
     const total = belief.reduce((a, b) => a + b); belief = belief.map((value) => value / total);
   }
