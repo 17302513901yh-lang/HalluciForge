@@ -1,0 +1,136 @@
+{
+ "plan": "bench/agent-plan.json",
+ "model": "Claude Haiku",
+ "version": "0.7.0",
+ "average": {
+  "plain": 1.0,
+  "forge": 1.0
+ },
+ "tokens": {
+  "plain": 736848,
+  "forge": 739194
+ },
+ "usedHalluciForge": "nine of ten agents in the second arm wrote that they did not use it; the tenth (fix) did not mention it",
+ "tasks": {
+  "review": {
+   "plain": {
+    "score": 1,
+    "tokens": 76253,
+    "steps": 33
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 74664,
+    "steps": 4
+   }
+  },
+  "fix": {
+   "plain": {
+    "score": 1,
+    "tokens": 73759,
+    "steps": 6
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 72690,
+    "steps": 4
+   }
+  },
+  "measure": {
+   "plain": {
+    "score": 1,
+    "tokens": 71288,
+    "steps": 4
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 71799,
+    "steps": 4
+   }
+  },
+  "quotes": {
+   "plain": {
+    "score": 1,
+    "tokens": 74463,
+    "steps": 3
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 74524,
+    "steps": 4
+   }
+  },
+  "references": {
+   "plain": {
+    "score": 1,
+    "tokens": 76229,
+    "steps": 3
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 76305,
+    "steps": 4
+   }
+  },
+  "sums": {
+   "plain": {
+    "score": 1,
+    "tokens": 70687,
+    "steps": 3
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 70956,
+    "steps": 3
+   }
+  },
+  "names": {
+   "plain": {
+    "score": 1,
+    "tokens": 74000,
+    "steps": 6
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 75819,
+    "steps": 7
+   }
+  },
+  "demands": {
+   "plain": {
+    "score": 1,
+    "tokens": 75042,
+    "steps": 4
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 77411,
+    "steps": 6
+   }
+  },
+  "log": {
+   "plain": {
+    "score": 1,
+    "tokens": 73227,
+    "steps": 4
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 73812,
+    "steps": 5
+   }
+  },
+  "origins": {
+   "plain": {
+    "score": 1,
+    "tokens": 71900,
+    "steps": 4
+   },
+   "forge": {
+    "score": 1,
+    "tokens": 71214,
+    "steps": 3
+   }
+  }
+ }
+}

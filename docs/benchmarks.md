@@ -180,7 +180,19 @@ So it stays at or under the promised 5% false alarms, and with five runs it miss
 
 `node --expose-gc bench/cost.mjs`, measured once on a shared Linux machine with Node.js 22: the example audit takes 0.2 ms, checking a quote in a text of 19,000 characters 3 ms, one name against 5,000 names 15 ms, 30 against 30 runs 5 ms. The slowest single call was under 40 ms. The process used 112 MB in total, of which 9 MB for its own data.
 
-The tool list costs an agent about 1,700 tokens with `compact`, 5,700 with `essential` and 29,000 with `all` (characters divided by four). Whether agents work better with the tools has not been measured: that takes real sessions with and without them.
+The tool list costs an agent about 1,700 tokens with `compact`, 5,700 with `essential` and 29,000 with `all` (characters divided by four). 
+## Do agents do better with it?
+
+**On ten small tasks: no difference.** Twenty new agents (Claude Haiku) each did one task, ten with HalluciForge at hand and ten without. All twenty scored 100%. At least nine of the ten that could use HalluciForge did not: they wrote that the task was small enough to check directly.
+
+| | Without | With |
+| --- | ---: | ---: |
+| Average score | 100% | 100% |
+| Tokens for ten tasks | 736,848 | 739,194 |
+
+The tasks were a code review, a repair with a test that cannot pass, measurements with noise, altered quotes, wrong references, sums, invented function names, fifteen demands of which one is impossible, a log that wrongly reports success, and reports that copy each other. Plan, tasks and scoring were [committed before the first run](../bench/agent-plan.json), and nothing was changed or left out afterwards. [All runs](../bench/agent-runs.json).
+
+What this shows: a current model does not need these tools for a clear task that fits in one look, and it will not reach for them by itself. The tasks were too easy to show a benefit or a harm. Mistakes in reports were found in long sessions with real logs (see [claimcheck](#claimcheck-real-reports-with-the-agents-own-logs)), and that situation was not tried here. So there is no evidence yet that agents work better with HalluciForge.
 
 ## Limits
 

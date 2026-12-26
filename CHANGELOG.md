@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Agents were compared with and without HalluciForge on ten small tasks. [There was no difference](docs/benchmarks.md#do-agents-do-better-with-it), and the README says so.
+
 ## 0.7.0
 
 The newer tools were measured for the first time, also on sentences by other people. That went badly at first and led to most of this release. [Numbers](docs/benchmarks.md#tools-that-read-ordinary-sentences).
