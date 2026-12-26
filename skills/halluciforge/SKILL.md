@@ -53,6 +53,17 @@ An invention is never a fact, but the need behind it can be real.
 
 Never install an invented package, also not to look at it.
 
+## When sources, agents or results need a closer look
+
+These six tools are in the profile `research`; without them in your tool list, use the command line.
+
+- Several sources or agents agree: `hf_evidence_graph`. Agreement from one origin counts once.
+- You can do only one check: `hf_information_value`. Skip a check that would come out the same if you were wrong.
+- A result surprises you: `hf_unexpected_result`, with the range you expected before you saw it.
+- An idea changes: add a step with `hf_hypothesis_tree`. Never reword an idea to lose counterevidence.
+- Before you conclude: `hf_discovery_report`. Report every planned test, also the disappointing ones.
+- A mistake was proven: `hf_regression_case`, so that it can be replayed.
+
 ## Without MCP
 
 `node src/cli.mjs <tool-name> < arguments.json` runs any tool. `node src/cli.mjs tools --format openai` (or `anthropic`, `gemini`, `prompt`) prints the tool list for your model.

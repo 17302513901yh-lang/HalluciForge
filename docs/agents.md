@@ -7,7 +7,7 @@ git clone https://github.com/laaielichter/HalluciForge
 node HalluciForge/src/cli.mjs tools --tools essential
 ```
 
-`--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `research` the tools for tracing evidence and choosing the next check, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same.
+`--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `research` the six [tools for research](discovery.md) and the dossier, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same.
 
 ## What was tested
 

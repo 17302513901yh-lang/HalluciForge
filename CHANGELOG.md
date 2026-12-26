@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
+
+HalluciForge reads the changes themselves, was measured on benchmarks written by others, and helps with research that takes more than one session.
 
 ### Added
 
@@ -14,6 +16,7 @@
 - `hf_regression_case` turns a proven mistake into a small case, shrunk to what matters, and replays a set of cases. `halluciforge replay cases.jsonl` does this from the command line and exits with 1 when something got worse.
 - `hf_discovery_report` walks one round of research from observation to the next question. It shows missing stages, tests written after the run, planned results that were left out and conclusions against the results, and writes a handoff with the doubts first.
 - `hf_group_answers` counts how many agreeing answers are separate. Answers that share a model, a source, a text, or that had seen each other count once.
+- [A comparison with 24 projects](docs/competition.md) and [a guide from mistake to tested idea](docs/discovery.md), with an example that runs.
 - The tool profile `research`, and the goals `trace_evidence`, `next_check`, `revise`, `surprise`, `learn` and `discover` in `hf_route`.
 - Typed claims `only_changed`, `symbol_added` and `package_added`.
 - `bench/controlled.mjs` scores seven tools on 1,088 cases with known answers, in English and Dutch.
@@ -37,6 +40,7 @@
 - "No lint errors" and "geen fouten" were read as an admitted gap, which hid a failed lint run.
 - A quote that starts right after a "no" or "not" in the source is no longer accepted as word for word.
 - A quote that left out a "not" near its end was marked as altered, without the warning about the negation.
+- `hf_mine` treated two methods of one class as the same thing when the class name was long, and could advise an alias to the wrong method.
 - Lint output with only warnings was listed as a hidden failure.
 
 ## 0.4.0

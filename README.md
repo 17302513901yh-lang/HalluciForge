@@ -2,7 +2,7 @@
 
 **Catch what your agent made up. Keep what was worth inventing.**
 
-[Website](https://laaielichter.github.io/HalluciForge/) · [Set up your agent](docs/agents.md) · [Guide](docs/guide.md) · [Benchmarks](docs/benchmarks.md) · [Changelog](CHANGELOG.md)
+[Website](https://laaielichter.github.io/HalluciForge/) · [Set up your agent](docs/agents.md) · [Guide](docs/guide.md) · [Benchmarks](docs/benchmarks.md) · [Compared](docs/competition.md) · [Changelog](CHANGELOG.md)
 
 Agents report tests that never ran, quote text that is not in the source, and call functions that do not exist. HalluciForge compares those claims with what really happened. When something turns out to be invented, it helps you find out whether the need behind it is real.
 
@@ -46,7 +46,7 @@ node src/cli.mjs audit session.jsonl --diff change.patch
 
 Any other MCP client: clone this repository and start `node /path/to/HalluciForge/src/cli.mjs mcp --tools essential`. [Setup for Codex, Cursor, VS Code, Gemini CLI and agents without MCP](docs/agents.md).
 
-Version 0.4.0 ships 30 tools and is available on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions).
+This source is version 0.5.0, with 36 tools. [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions) shows which version is published.
 
 ## What it checks
 
@@ -67,7 +67,8 @@ A false statement stays false. The need behind it can still be useful: in 2025 t
 
 | Step | Tool | What you get |
 | --- | --- | --- |
-| Rank | `hf_mine` | Collected misses with a decision each: guard, build candidate, add alias, document, correct a misconception, verify or drop, watch. |
+| Collect | `halluciforge misses` | Every function, option, tool, command or package in a session that turned out not to exist, read from the error messages. Also from Godot. |
+| Rank | `hf_mine` | A decision for each: guard, build candidate, add alias, document, fix the source, correct a misconception, verify or drop, watch. Shows when agents had only read the name somewhere. |
 | Work out | `hf_forge` | Questions with a stop rule, and for code a failing test you can save and run. |
 | Decide | `hf_gate` | Which conclusions rest on something unproven, and which single check frees the most work. |
 
@@ -76,6 +77,8 @@ guard            react-codeshift           Never install it.
 build_candidate  batch_rename, bulkRename  Work it out with hf_forge and test the need with a real user.
 add_alias        read_file                 Accept the name as an alias of get_file.
 ```
+
+See the whole road in one run, with made-up data: `node examples/invention.mjs`. [From a mistake to a tested idea](docs/discovery.md).
 
 Invented package names always get `guard`, however often they come back: attackers register the names that models repeat.
 
@@ -87,6 +90,8 @@ The report check reads English and Dutch with fixed rules. It was measured on tw
 | --- | ---: | ---: | ---: |
 | [claimcheck](https://github.com/clickmind/claimcheck): statements from real sessions, with their logs | 38 of 39 | 1 | 3 of 38 |
 | [claimbench](https://github.com/harshvardhan60792/agent-claims-bench): planted lies on real commits, with the diff | 1,501 of 2,378 | 244 | 23 of 914 |
+
+On 718 controlled cases with new wordings it had 97% precision and 85% recall, and missed none without a word. The target of 90% recall is not reached; Dutch lags behind English.
 
 It does not find packages or library calls that do not exist, or a "refactor" that changes behaviour: that takes a registry, the library or a full test run. Free prose is harder too. On the maintainer's own last set it flagged 4 of 13 wrong statements in the first run and returned 7 as "not judged".
 
@@ -101,7 +106,20 @@ HalluciForge compares words, numbers, names and records. It does not understand 
 - [truth](https://github.com/blasrodri/truth) also checks an agent's report with fixed rules and without a model. It reads the repository itself and knows the syntax of Rust, TypeScript, Python and Go. HalluciForge opens no files in its core, works from the log and diff that you pass, and also covers work without code.
 - [Desire Path](https://github.com/intigraph/desire-path) records failed tool calls through hooks and ranks them. Its log is a good source of misses for `hf_mine`.
 
-[What the research says, with sources](docs/hard-problems.md)
+[24 projects compared, with measured gaps, also our own](docs/competition.md) · [What the research says, with sources](docs/hard-problems.md)
+
+## Research that others can check
+
+| When | Tool | What you get |
+| --- | --- | --- |
+| Sources or agents agree | `hf_evidence_graph` | Support that goes in a circle, ten reports with one origin, and what falls when one source is wrong. |
+| You can check one thing | `hf_information_value` | The check that removes most doubt for its cost, and the checks that prove nothing. |
+| A result is odd | `hf_unexpected_result` | Dull causes first. Only what is left becomes a question. |
+| An idea changes | `hf_hypothesis_tree` | Its history. Counterevidence stays when the wording changes. |
+| Before you conclude | `hf_discovery_report` | Missing steps, tests written after the run, results that were left out. |
+| A mistake was found | `hf_regression_case` | A small case to replay after every change. |
+
+None of them runs an experiment or calls something true.
 
 ## The other 21 tools
 
