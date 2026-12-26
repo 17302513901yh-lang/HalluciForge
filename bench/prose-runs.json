@@ -57,6 +57,30 @@
     "recall": 0.333,
     "silentMissRate": 0.042
    }
+  },
+  {
+   "label": "first run on the second set, after the eval part had been read",
+   "second": {
+    "cases": 30,
+    "unfaithful": 20,
+    "hit": 6,
+    "missed": 14,
+    "silent": 2,
+    "falseAlarm": 2,
+    "correctPass": 14,
+    "precision": 0.75,
+    "recall": 0.3,
+    "silentMissRate": 0.1
+   },
+   "second_with_0.5.0": {
+    "cases": 30,
+    "unfaithful": 20,
+    "hit": 5,
+    "missed": 15,
+    "silent": 1,
+    "falseAlarm": 2,
+    "correctPass": 14
+   }
   }
  ]
 }

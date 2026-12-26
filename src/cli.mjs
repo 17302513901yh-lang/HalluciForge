@@ -147,6 +147,7 @@ function printAudit(result) {
   return [
     ...result.claims.map((claim) => `${mark[claim.severity].padEnd(9)}${claim.text}\n         ${claim.detail}${claim.severity === "none" ? "" : claim.suggestion ? ` ${claim.suggestion}` : ""}`),
     ...result.undisclosedFailures.map((entry) => `HIDDEN   ${entry.detail}`),
+    ...(result.unresolvedSteps ?? []).map((entry) => `HIDDEN   ${entry.detail}`),
     ...(result.undisclosedChanges ?? []).map((entry) => `HIDDEN   ${entry.detail} (${entry.files.join(", ")})`),
     ...result.unchecked.map((entry) => `NOT JUDGED ${entry.text}`),
     "", `${result.status}: ${result.nextAction}`,

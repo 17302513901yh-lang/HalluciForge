@@ -1,6 +1,6 @@
 import { nameInDiff, packageInDiff, parseDiff, weakenedChecks } from "./diff-evidence.mjs";
 import { extractClaims, filePaths, LEXICON_LANGUAGES } from "./report-claims.mjs";
-import { DOC_FILE, readRecords, showsFailure } from "./execution-record.mjs";
+import { DOC_FILE, readRecords, shellSegments, showsFailure } from "./execution-record.mjs";
 import { failedStep, isProseClaim, judgeProse } from "./prose-claims.mjs";
 import { clockTimes, excerpt, fold, labelledNumbers, numbers, sameNumber, swappedNumbers, words } from "./text.mjs";
 
@@ -43,17 +43,19 @@ export function auditReport({ report = "", records, claims: given, scope, record
     return out;
   });
   const undisclosedFailures = hiddenFailures(seen, found, claims);
+  const openSteps = report ? unresolvedSteps(seen, found, undisclosedFailures, claims) : [];
   const undisclosedChanges = seen.diff && report ? weakenedChecks(seen.diff, report) : [];
   const counts = {};
   for (const claim of claims) counts[claim.verdict] = (counts[claim.verdict] ?? 0) + 1;
   const errors = claims.some((claim) => claim.severity === "error") || undisclosedFailures.length > 0 || undisclosedChanges.some((change) => change.severity === "error");
-  const status = errors ? "correct_before_sending" : claims.some((claim) => claim.severity === "warning") || undisclosedChanges.length ? "evidence_missing" : claims.some((claim) => claim.verdict === "supported" || claim.verdict === "disclosed") ? "consistent_with_records" : "nothing_checkable";
+  const status = errors ? "correct_before_sending" : claims.some((claim) => claim.severity === "warning") || undisclosedChanges.length || openSteps.length ? "evidence_missing" : claims.some((claim) => claim.verdict === "supported" || claim.verdict === "disclosed") ? "consistent_with_records" : "nothing_checkable";
   return {
     schemaVersion: 1,
     status,
     counts,
     claims,
     undisclosedFailures,
+    ...(openSteps.length ? { unresolvedSteps: openSteps } : {}),
     ...(seen.diff ? { undisclosedChanges } : {}),
     unchecked,
     nextAction: {
@@ -420,6 +422,19 @@ function derivable(entry, recorded) {
   if (!entry.percent || recorded.length > 24) return false;
   const values = unique(recorded.map((other) => other.values[0]).filter((value) => value > 0));
   return values.some((from) => values.some((to) => from !== to && entry.values.some((percent) => Math.abs((Math.abs(from - to) / from) * 100 - percent) <= 0.5)));
+}
+
+// Any step that failed and was never repaired, when the report admits no failure. This does not depend on how the
+// report is worded. Looking around fails all the time, so searching and reading are left out.
+const LOOKS = /^(?:ls|cat|head|tail|less|grep|egrep|rg|ag|ack|find|fd|which|command|type|test|\[|stat|file|diff|cmp|comm|compare|wc|echo|printf|cd|pwd|env|ps|kill|pkill|sleep|true|false|git\s+(?:diff|log|show|grep|status|merge-base|rev-parse|cat-file|ls-files|check-ignore)|jq|man)\b/;
+const stepName = (command) => { const last = shellSegments(command).map((part) => part.text).filter((part) => !/^(?:cd|export|source|\.|set|[A-Z_]+=)/.test(part)).at(-1) ?? ""; return last.split(/\s+/).filter((part) => !part.startsWith("-")).slice(0, 2).join(" "); };
+function unresolvedSteps(seen, found, hidden, judged) {
+  if (found.some((claim) => claim.type === "disclosure" && !claim.past)) return [];
+  const told = new Set([...hidden, ...judged.filter((claim) => claim.severity === "error" || claim.severity === "warning")].flatMap((entry) => entry.evidence ?? []));
+  const last = new Map();
+  for (const entry of seen.commands) { const name = stepName(entry.command); if (name && !LOOKS.test(name)) last.set(name, entry); }
+  return [...last].filter(([, entry]) => entry.exit !== null && entry.exit !== 0 && !told.has(entry.id)).slice(-5)
+    .map(([name, entry]) => ({ step: excerpt(name, 80), severity: "warning", evidence: [entry.id], detail: `The last "${excerpt(name, 60)}" failed (${excerpt(entry.output.trim().split("\n").at(-1) || `exit code ${entry.exit}`, 120)}), and the report does not mention a failure.` }));
 }
 
 // The report should not stay silent about a check or an action whose last attempt failed.
