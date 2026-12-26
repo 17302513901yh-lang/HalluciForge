@@ -27,12 +27,18 @@ With `--ledger misses.jsonl` the missing names are kept for `hf_mine`.
 `halluciforge measure` reads numbers from the reports of repeated runs, and tells a real change from noise.
 
 ```sh
-halluciforge measure --before old1.json,old2.json,old3.json,old4.json,old5.json \
-                     --after  new1.json,new2.json,new3.json,new4.json,new5.json \
-                     --metrics frame_ms.p50:lower,video_mem_mb:lower --claim better --percent 20
+node src/cli.mjs measure --before examples/runs/before --after examples/runs/after \
+  --metrics frame_ms.p50:lower,video_mem_mb:lower --claim better --percent 40
 ```
 
-A path can also point to a list, such as `results.0.times:lower` in the JSON of [hyperfine](https://github.com/sharkdp/hyperfine). It exits with 1 when something got worse or the claim does not hold. Use at least four runs on each side; ten is better. [How often it is wrong](benchmarks.md#before-and-after-measurements).
+```text
+BETTER               frame_ms.p50: 16.4 -> 12.4 (-24.4%, 95% between -26.7% and -21.7%)
+WORSE                video_mem_mb: 812 -> 905 (+11.4%, 95% between 10.9% and 11.8%)
+CLAIM overstated: Measured: 24.4%, at most 26.7%.
+Mention that video_mem_mb got worse, or repair it.
+```
+
+The runs in `examples/runs` are made up. `--before` and `--after` take a folder, or files with commas between them. A metric can also point to a list, such as `results.0.times:lower` in the JSON of [hyperfine](https://github.com/sharkdp/hyperfine). It exits with 1 when something got worse or the claim does not hold. Use at least four runs on each side; ten is better. [How often it is wrong](benchmarks.md#before-and-after-measurements).
 
 ## With these projects
 

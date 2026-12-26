@@ -88,7 +88,7 @@ These cases show that a rule does what it was made for. They say nothing about h
 
 `bench/prose-cases.mjs` holds 87 short reports from software, data, support, operations, games, research and office work. The wording is that of a person who tells what was done, not of a checklist.
 
-| Set | 0.5.0 | Now | Read before? |
+| Set | 0.5.0 | 0.6.0 | Read before? |
 | --- | ---: | ---: | --- |
 | `eval`, first repairs | 1 of 24 | 8 of 24 | no |
 | `eval`, later | | 23 of 24 | yes, so this shows little |

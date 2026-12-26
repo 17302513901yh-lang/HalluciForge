@@ -1,6 +1,12 @@
 # Connect HalluciForge to your agent
 
-HalluciForge is one Node.js program without dependencies. Clone it once and point your agent at it. Replace `/path/to` with your own folder.
+HalluciForge is one Node.js program without dependencies. The shortest way, for any client that starts an MCP server with a command:
+
+```sh
+npx -y halluciforge@0.6.0 mcp --tools compact
+```
+
+Or clone it once and point your agent at it. Replace `/path/to` with your own folder.
 
 ```sh
 git clone https://github.com/laaielichter/HalluciForge
@@ -16,6 +22,9 @@ node HalluciForge/src/cli.mjs tools --tools essential
 | Official MCP TypeScript client 2.6.0, protocol 2026-07-28 | Connects, lists and calls tools in CI |
 | Official MCP TypeScript SDK 1.32.3, handshake protocol | Connects, lists and calls tools in CI |
 | Claude Code 2.1.358 | Plugin validates and installs; hook tested with recorded input, not in a live session |
+| Codex 0.180.0 | Connects, lists the tools and calls one through its app server, without a model |
+| Gemini CLI 0.74.1 | Connects; the extension passes its validator. No session with a model |
+| Qwen Code 0.32.0 | Connects. No session with a model |
 | All others on this page | Configuration follows their documented format; not run here |
 
 Tell us in an issue what works and what does not.

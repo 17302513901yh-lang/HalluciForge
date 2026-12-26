@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import manifest from "../package.json" with { type: "json" };
 import { run } from "./core.mjs";
 import { createServer, handleLine } from "./mcp.mjs";
@@ -17,7 +17,7 @@ Pass JSON arguments via stdin.
   halluciforge names <api-file> <name...> [--in file.gd,...] [--ledger file] [--json]
                                                       check names against a list of real ones: Godot's extension_api.json,
                                                       an MCP tool list, OpenAPI, package.json, a lock file or plain lines
-  halluciforge measure --before a.json,b.json --after c.json,d.json --metrics frame_ms.p50:lower[,...] [--claim better|same] [--percent 20]
+  halluciforge measure --before <folder|a.json,b.json> --after <folder|...> --metrics frame_ms.p50:lower[,...] [--claim better|same] [--percent 20]
                                                       is it really faster? Reads numbers from the reports of repeated runs
   halluciforge misses <transcript> [--ledger file] [--session id] [--model name]
                                                       list names in a session that turned out not to exist
@@ -120,13 +120,14 @@ async function main() {
   if (mode === "measure") {
     const { before, after, metrics, claim, percent, json } = options(rest, { before: "value", after: "value", metrics: "value", claim: "value", percent: "value", json: "flag" });
     if (!before || !after || !metrics) throw new Error("measure needs --before, --after and --metrics");
-    const load = (files) => files.split(",").map((file) => [file, JSON.parse(readFileSync(file, "utf8"))]);
+    // A folder stands for every JSON file in it.
+    const load = (files) => files.split(",").flatMap((path) => (statSync(path).isDirectory() ? readdirSync(path).filter((name) => name.endsWith(".json")).sort().map((name) => `${path.replace(/[\\/]$/, "")}/${name}`) : [path])).map((file) => [file, JSON.parse(readFileSync(file, "utf8"))]);
     const [old, fresh] = [load(before), load(after)];
     const pick = (reports, path) => reports.flatMap(([file, report]) => { const found = path.split(".").reduce((node, key) => node?.[key], report); const values = Array.isArray(found) ? found : [found]; if (!values.length || values.some((entry) => typeof entry !== "number" || !Number.isFinite(entry))) throw new Error(`${file} has no number at "${path}"`); return values; });
     const wanted = metrics.split(",").map((entry) => { const [path, better = "lower"] = entry.split(":"); return { id: path.replace(/[^\w.:-]/g, "-"), unit: "as reported", better, before: pick(old, path), after: pick(fresh, path) }; });
     const result = run("hf_measure_check", { metrics: wanted, claims: claim ? [{ id: "claim", metric: wanted[0].id, says: claim, ...(percent ? { percent: Number(percent) } : {}) }] : [] });
     if (json) write(result);
-    else console.log([...result.metrics.map((entry) => { const [unit, change] = Object.entries(entry.change)[0]; const range = entry.change.interval95; const mark = unit === "percent" ? "%" : ""; return `${entry.state.replaceAll("_", " ").toUpperCase().padEnd(21)}${entry.id}: ${entry.before} -> ${entry.after} (${change > 0 ? "+" : ""}${change}${mark}${range ? `, 95% between ${range[0]}${mark} and ${range[1]}${mark}` : ""})${(entry.warnings ?? []).map((text) => `\n                     ${text}`).join("")}`; }), ...result.claims.map((entry) => `CLAIM ${entry.verdict}: ${entry.detail}`), result.nextAction].join("\n"));
+    else console.log([...result.metrics.map((entry) => { const [unit, change] = Object.entries(entry.change)[0]; const range = entry.change.interval95; const mark = unit === "percent" ? "%" : ""; const short = (value) => Number(value.toPrecision(3)); return `${entry.state.replaceAll("_", " ").toUpperCase().padEnd(21)}${entry.id}: ${entry.before} -> ${entry.after} (${change > 0 ? "+" : ""}${short(change)}${mark}${range ? `, 95% between ${short(range[0])}${mark} and ${short(range[1])}${mark}` : ""})${(entry.warnings ?? []).map((text) => `\n                     ${text}`).join("")}`; }), ...result.claims.map((entry) => `CLAIM ${entry.verdict}: ${entry.detail}`), result.nextAction].join("\n"));
     if (result.worse.length || result.claims.some((entry) => !["supported", "not_checkable"].includes(entry.verdict))) process.exitCode = 1;
     return;
   }

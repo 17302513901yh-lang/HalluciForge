@@ -1,0 +1,47 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.laaielichter/halluciforge",
+  "title": "HalluciForge",
+  "description": "Checks what an agent claims against what happened, and turns inventions into testable ideas.",
+  "repository": {
+    "url": "https://github.com/laaielichter/HalluciForge",
+    "source": "github"
+  },
+  "websiteUrl": "https://laaielichter.github.io/HalluciForge/",
+  "version": "0.6.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "halluciforge",
+      "version": "0.6.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "named",
+          "name": "--tools",
+          "description": "Which tools to offer. compact has three and reaches all others; all offers everything.",
+          "choices": [
+            "compact",
+            "essential",
+            "check",
+            "forge",
+            "agent",
+            "review",
+            "invent",
+            "research",
+            "all"
+          ],
+          "default": "essential"
+        }
+      ]
+    }
+  ]
+}

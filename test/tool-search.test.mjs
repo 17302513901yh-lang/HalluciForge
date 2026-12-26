@@ -41,6 +41,10 @@ test("the compact profile costs a fraction of the whole list", () => {
   assert.ok(size("compact") * 6 < size("all"), `${size("compact")} of ${size("all")}`);
 });
 
+test("a wrong field in hf_use says what to pass", () => {
+  assert.throws(() => run("hf_use", { tool: "hf_numeric_check", input: {} }), /no field "input"; pass .*"arguments"/);
+});
+
 test("docs/tools.md matches the catalogue", async () => {
   const { readFileSync } = await import("node:fs");
   const { toolReference } = await import("../scripts/tool-reference.mjs");

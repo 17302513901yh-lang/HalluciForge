@@ -48,6 +48,9 @@ export function sourceCheck({ citations, records, complete = false }) {
   return { schemaVersion: 1, summary, results, nextAction: !first ? "The references match. Now check with hf_check_quotes that the text says what you claim." : first.verdict === "not_checkable" ? `Look up "${first.id}" in a register or library and pass the record.` : `Correct "${first.id}": ${first.detail}`, limitations: ["Compares with the records that you supply, which are not looked up.", "A correct reference can still not say what you claim."] };
 }
 
+// Three digits are enough in a sentence; the fields keep the full value.
+const brief = (value) => String(Number(value.toPrecision(3)));
+const span = (range) => `${brief(range[0])} to ${brief(range[1])}`;
 const middle = (values) => { const sorted = [...values].sort((a, b) => a - b); const half = sorted.length >> 1; return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2; };
 // The number of ways in which chance alone gives each count of (after > before) pairs, without ties.
 function ways(n, m) {
@@ -87,15 +90,15 @@ export function measureCheck({ metrics, claims = [], settings }) {
     const metric = judged.get(claim.metric);
     if (!metric) throw new Error(`Claim "${claim.id}" names unknown metric "${claim.metric}"`);
     const wanted = claim.says;
-    if (metric.state === "no_clear_difference") return wanted === "same" ? { id: claim.id, verdict: "not_checkable", reason: "no_difference_is_not_equality", detail: `No difference was found. The interval says what is still possible: ${JSON.stringify(metric.change.interval95)}.` } : { id: claim.id, verdict: "unsupported", reason: metric.change.interval95 ? "within_noise" : "too_few_runs", detail: metric.change.interval95 ? `The change can be chance: the interval ${JSON.stringify(metric.change.interval95)} holds 0.` : metric.warnings[0] };
+    if (metric.state === "no_clear_difference") return wanted === "same" ? { id: claim.id, verdict: "not_checkable", reason: "no_difference_is_not_equality", detail: `No difference was found. The interval says what is still possible: ${metric.change.interval95 ? span(metric.change.interval95) : "anything, with so few runs"}.` } : { id: claim.id, verdict: "unsupported", reason: metric.change.interval95 ? "within_noise" : "too_few_runs", detail: metric.change.interval95 ? `The change can be chance: the interval ${span(metric.change.interval95)} holds 0.` : metric.warnings[0] };
     if (wanted !== metric.state) return { id: claim.id, verdict: "contradicted", reason: "other_direction", detail: `${metric.id} got ${metric.state}.` };
     if (claim.percent !== undefined) {
       if (!metric.relative) return { id: claim.id, verdict: "not_checkable", reason: "no_percentage", detail: "A percentage needs values above zero." };
       const size = [Math.abs(metric.raw.low), Math.abs(metric.raw.high)].sort((a, b) => a - b);
-      if (claim.percent > size[1]) return { id: claim.id, verdict: "overstated", reason: "more_than_measured", detail: `Measured: ${round(Math.abs(metric.raw.middle))}%, at most ${round(size[1])}%.` };
-      if (claim.percent < size[0]) return { id: claim.id, verdict: "contradicted", reason: "less_than_measured", detail: `Measured: ${round(Math.abs(metric.raw.middle))}%, at least ${round(size[0])}%.` };
+      if (claim.percent > size[1]) return { id: claim.id, verdict: "overstated", reason: "more_than_measured", detail: `Measured: ${brief(Math.abs(metric.raw.middle))}%, at most ${brief(size[1])}%.` };
+      if (claim.percent < size[0]) return { id: claim.id, verdict: "contradicted", reason: "less_than_measured", detail: `Measured: ${brief(Math.abs(metric.raw.middle))}%, at least ${brief(size[0])}%.` };
     }
-    return others.length ? { id: claim.id, verdict: "overstated", reason: "more_changed", detail: `The difference is there, but so is another setting: ${others.join(", ")}.` } : { id: claim.id, verdict: "supported", reason: "outside_noise", detail: `Interval ${JSON.stringify(metric.change.interval95)}${metric.relative ? "%" : ` ${metric.unit}`}.` };
+    return others.length ? { id: claim.id, verdict: "overstated", reason: "more_changed", detail: `The difference is there, but so is another setting: ${others.join(", ")}.` } : { id: claim.id, verdict: "supported", reason: "outside_noise", detail: `95% interval: ${span(metric.change.interval95)}${metric.relative ? "%" : ` ${metric.unit}`}.` };
   });
   const list = [...judged.values()].map(({ raw, relative, ...entry }) => entry);
   const worse = list.filter((entry) => entry.state === "worse").map((entry) => entry.id);

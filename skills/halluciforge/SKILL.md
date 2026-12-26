@@ -66,13 +66,22 @@ These six tools are in the profile `research`; without them in your tool list, u
 
 ## When you work out an idea or a test
 
-In the profile `invent`, or through `hf_use`.
+In the profiles `invent` and `review`, or through `hf_use`.
 
 - Before you build: `hf_prototype_plan`. Answer its open questions; it gives no permission to build.
 - Before you measure: `hf_experiment_design`. Say it when you ran fewer than it asks for.
 - After something failed: `hf_negative_result` with the setup of every attempt, before you try again.
 - An idea was turned down earlier: `hf_idea_recovery`, with what shows that the obstacle is gone.
-- Not sure which tool: `hf_route` with `need` in plain words.
+- You want to say that something got faster, smaller or better: `hf_measure_check` with every run, also the odd ones.
+- You cite a paper: `hf_source_check` with the record that you looked up yourself.
+- Before a firm conclusion: `hf_science_review`. An answer without evidence keeps the objection open.
+
+## When a task takes long
+
+- Save `hf_checkpoint` at every milestone, in a file outside the conversation. After a lost context, resume it with the digests of your inputs as they are now, and look again only at what it lists.
+- `hf_context_drift` shows demands from the start that no step touched. `hf_requirement_trace` shows demands that are called done without evidence.
+
+These are reachable with `hf_use`. Not sure which tool: `hf_route` with `need` in plain words.
 
 ## Without MCP
 

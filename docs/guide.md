@@ -1,4 +1,4 @@
-# Guide: hypotheses, evidence and the other 21 tools
+# Guide: hypotheses and evidence
 
 The [README](../README.md) covers the nine tools for checks and ideas, and [another page](discovery.md) the six for research. This page covers the rest: writing down a hypothesis, testing it, and keeping the evidence with it.
 
