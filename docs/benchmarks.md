@@ -88,7 +88,7 @@ These cases show that a rule does what it was made for. They say nothing about h
 
 `bench/prose-cases.mjs` holds 87 short reports from software, data, support, operations, games, research and office work. The wording is that of a person who tells what was done, not of a checklist.
 
-| Set | 0.5.0 | 0.6.0 | Read before? |
+| Set | 0.5.0 | Since 0.6.0 | Read before? |
 | --- | ---: | ---: | --- |
 | `eval`, first repairs | 1 of 24 | 8 of 24 | no |
 | `eval`, later | | 23 of 24 | yes, so this shows little |
@@ -124,6 +124,41 @@ After `fresh`, the tool got two changes that do not depend on wording. Agents ca
 ## Later runs
 
 `node bench/report-audit.mjs` prints the current scores. They are higher than the table, because the rules were extended after seeing the misses. That now includes `final`: its misses were read before the diff check was made. Do not quote them as performance.
+
+## Tools that read ordinary sentences
+
+`bench/tool-cases.mjs` holds 209 cases for seven newer tools, written before the first run.
+
+| Tool, part `eval` | Wrong cases caught, first run | Now | False alarms, first run | Now |
+| --- | ---: | ---: | ---: | ---: |
+| `hf_route`: right tool among the first three | 17 of 30 | 30 of 30 | | |
+| `hf_numeric_check` | 8 of 12 | 9 of 12 | 0 of 12 | 0 |
+| `hf_contradiction` | 7 of 10 | 9 of 10 | 0 of 10 | 0 |
+| `hf_claim_extract`: right kind | 15 of 18 | 15 of 18 | | |
+| `hf_context_drift` | 4 of 6 | 6 of 6 | 0 of 6 | 0 |
+| `hf_silent_failure` | 4 of 8 | 8 of 8 | 0 of 8 | 0 |
+| `hf_source_check` | 9 of 9 | 9 of 9 | 4 of 8 | 0 |
+
+**Do not use the "Now" column as performance.** One person wrote the cases and the repairs, and remembered the sentences. That is why the next set matters more.
+
+### Contradictions, on sentences by other people
+
+[Breaking NLI](https://github.com/BIU-NLP/Breaking_NLI) has 8,193 pairs that differ in one place, labelled by several people. One in five could be read; the other 6,565 were only counted.
+
+| `hf_contradiction` | First run | Now |
+| --- | ---: | ---: |
+| Contradictions found | 2.2% (125 of 5,748) | 57.6% (3,313) |
+| Returned as "look yourself" | 0 | 25.1% (1,440) |
+| Of the reported ones, right | 96% | 99.3% |
+| Opposite words | 3% | 90% |
+| Another number | 14% | 94% |
+| Another drink, room or instrument | 0% | 0%, 55% are returned to look at |
+
+On the author's own sentences the first run found 7 of 10. On those of others it found 2 in 100. The same can be true for other tools here that were only tried on own sentences.
+
+A second set needs an understanding of meaning ("he sleeps" against "he is running"): 1,179 pairs from SNLI with a negation, by [Hossain and others](https://github.com/mosharafhossain/negation-and-nli). It finds 9% of those, with 1.2% false alarms. Use a trained model for that.
+
+"Look yourself" also comes back for 91% of the pairs with a synonym, so it is a question and not a finding. [First and later runs](../bench/external-pairs-first-run.json). Repeat it with `node bench/external-pairs.mjs`.
 
 ## Before and after measurements
 

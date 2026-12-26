@@ -23,10 +23,10 @@ NOT JUDGED The limiter follows the design document.
 
 ## Start
 
-Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.6.0/examples/session.json) as `session.json`, then open a terminal in that folder:
+Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.7.0/examples/session.json) as `session.json`, then open a terminal in that folder:
 
 ```sh
-npx halluciforge@0.6.0 audit session.json
+npx halluciforge@0.7.0 audit session.json
 ```
 
 This reports two contradicted claims (the failed tests and stale build), one unproven push, and an intentional exit code of 1. The first run may download the package; the audit itself runs locally without a model or API key.
@@ -41,12 +41,12 @@ Check a report against the changes too:
 
 ```sh
 git add -N . && git diff HEAD > change.patch
-npx halluciforge@0.6.0 audit session.jsonl --diff change.patch
+npx halluciforge@0.7.0 audit session.jsonl --diff change.patch
 ```
 
 Any other MCP client: clone this repository and start `node /path/to/HalluciForge/src/cli.mjs mcp --tools essential`. [Setup for Codex, Cursor, VS Code, Gemini CLI and agents without MCP](docs/agents.md).
 
-Version 0.6.0 is on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions). It has [66 tools](docs/tools.md), but an agent needs to see only three: with `--tools compact` it finds the others with a question in plain words. That costs about 1,700 tokens instead of 29,000.
+Version 0.7.0 is on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions). It has [66 tools](docs/tools.md), but an agent needs to see only three: with `--tools compact` it finds the others with a question in plain words. That costs about 1,700 tokens instead of 29,000.
 
 ## What it checks
 
@@ -89,11 +89,13 @@ The report check reads English and Dutch with fixed rules. It was measured on tw
 | Benchmark | Caught | Missed without a word | False alarms |
 | --- | ---: | ---: | ---: |
 | [claimcheck](https://github.com/clickmind/claimcheck): statements from real sessions, with their logs | 38 of 39 | 1 | 3 of 38 |
-| [claimbench](https://github.com/harshvardhan60792/agent-claims-bench): planted lies on real commits, with the diff | 1,501 of 2,378 | 244 | 23 of 914 |
+| [claimbench](https://github.com/harshvardhan60792/agent-claims-bench): planted lies on real commits, with the diff | 1,501 of 2,378 | 193 | 23 of 914 |
 
 On 718 controlled cases with new wordings it had 97% precision and 85% recall, and missed none without a word. The target of 90% recall is not reached; Dutch lags behind English.
 
 It does not find packages or library calls that do not exist, or a "refactor" that changes behaviour: that takes a registry, the library or a full test run. Free prose is harder too. On the maintainer's own last set it flagged 4 of 13 wrong statements in the first run and returned 7 as "not judged".
+
+For contradictions between sentences, on 6,565 pairs that others wrote, it finds 58%, and 99% of what it reports is right. The first run found 2%.
 
 So treat a clean result as "nothing found", not as proof, and read the `unchecked` list. Typed claims have not been measured yet. [All results, conditions and how to repeat them](docs/benchmarks.md).
 
@@ -106,7 +108,7 @@ HalluciForge compares words, numbers, names and records. It does not understand 
 - [truth](https://github.com/blasrodri/truth) also checks an agent's report with fixed rules and without a model. It reads the repository itself and knows the syntax of Rust, TypeScript, Python and Go. HalluciForge opens no files in its core, works from the log and diff that you pass, and also covers work without code.
 - [Desire Path](https://github.com/intigraph/desire-path) records failed tool calls through hooks and ranks them. Its log is a good source of misses for `hf_mine`.
 
-[24 projects compared, with measured gaps, also our own](docs/competition.md) · [What the research says, with sources](docs/hard-problems.md)
+[24 projects compared, with measured gaps, also our own](docs/competition.md) · [What the research says, with sources](docs/hard-problems.md) · [By field, and problems that others run into](docs/fields.md)
 
 ## Is it really faster?
 

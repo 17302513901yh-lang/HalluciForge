@@ -1,6 +1,6 @@
 {
   "name": "halluciforge",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Checks what an agent claims against what really happened, and turns what it invented into testable ideas.",
   "author": { "name": "laaielichter", "url": "https://github.com/laaielichter" },
   "homepage": "https://laaielichter.github.io/HalluciForge/",

@@ -8,7 +8,7 @@ What is still open, in order of importance. No dates: work is finished when it i
 2. **Typed claims.** Agents can pass claims in a fixed form instead of free text. How often they choose the right form is not measured.
 3. **Free prose.** On sentences that the rules had not seen, 6 of 20 wrong statements were found. [Numbers](docs/benchmarks.md#free-english-prose).
 4. **Labels by somebody else.** The controlled set was written by the maintainer.
-5. **The newer tools.** Those for long tasks, ideas and review have tests with counterexamples, but no benchmark. Only the measurement check was tried on a large number of cases.
+5. **The newer tools.** Eight were measured, but only two of them on material that the author did not write. There the first result was far lower than on own sentences. [Numbers](docs/benchmarks.md#tools-that-read-ordinary-sentences).
 
 ## Known to be weak
 
@@ -18,7 +18,7 @@ What is still open, in order of importance. No dates: work is finished when it i
 
 ## Clients
 
-Tested in CI with the official MCP clients. Codex, Gemini CLI and Qwen Code connect, but no session with a model was tried. Cursor, Copilot and local models only have setup instructions. [What was tested](docs/agents.md#what-was-tested). Reports are welcome.
+Tested in CI with the official MCP clients. Codex, Gemini CLI and Qwen Code connect, but no session with a model was tried. Copilot CLI accepts the configuration. Cursor and local models only have setup instructions. [What was tested](docs/agents.md#what-was-tested). Reports are welcome.
 
 ## Will not be built
 

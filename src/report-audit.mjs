@@ -295,6 +295,18 @@ function filesChanged(claim, seen) {
   return { verdict: evidence.length > onlyRead.length ? "overstated" : "unsupported", reason: "no_recorded_change", detail: `No recorded change to ${missing.join(", ")}${onlyRead.length ? ` (${onlyRead.join(", ")} was only read)` : ""}.`, evidence, missing, suggestion: `Leave out ${missing.join(", ")} or make the change.` };
 }
 
+// The records often hold the list of files already: git ls-files, find, ls or tree.
+function listedFiles(claim, seen) {
+  const lists = seen.commands.filter((entry) => entry.output && !(entry.exit > 0) && /^\s*(?:git\s+(?:ls-files|diff\s.*--name-only|show\s.*--name-only)|find|ls|fd|tree|rg\s+--files)\b/.test(entry.command) && !/\|\s*(?:head|tail|wc|grep)|\.\.\.|truncated/.test(entry.command + entry.output.slice(-200))).map((entry) => {
+    const folder = /^\s*ls\b/.test(entry.command) ? entry.command.trim().split(/\s+/).slice(1).find((part) => !part.startsWith("-"))?.replace(/\/$/, "") : null;
+    return { id: entry.id, files: unique(entry.output.split(/\r?\n/).flatMap((line) => (/^\s*ls\b(?!.*\s-\w*l)/.test(entry.command) ? line.split(/\s{2,}|\t/) : [line.replace(/^[\s\u2502\u251c\u2514\u2500|`-]*/, "").split(/\s+/).at(-1)])).map((name) => name.trim().replace(/^\.\//, "")).filter((name) => /^[^\s:*?"<>|]+\.[A-Za-z][A-Za-z0-9]{0,9}$/.test(name)).map((name) => (folder && folder !== "." && !name.includes("/") ? `${folder}/${name}` : name))) };
+  }).filter((entry) => entry.files.length > 1);
+  const named = /\b(?:in|under|of|from|van)\s+(?:the\s+|de\s+)?[`"']?((?:\.\/)?[\w.-]+(?:\/[\w.-]+)*)\/?[`"']?/i.exec(claim.text)?.[1]?.replace(/^\.\/|\.+$/g, "");
+  const inside = named ? lists.map((entry) => ({ ...entry, files: entry.files.filter((file) => file.startsWith(`${named}/`) || file.includes(`/${named}/`)) })).filter((entry) => entry.files.length > 1) : [];
+  if (inside.length) return { ...inside.at(-1), sure: true };
+  return lists.length === 1 ? { ...lists[0], sure: false } : null;
+}
+
 function filesReviewed(claim, seen, scope) {
   const opened = unique(seen.reads.map((entry) => entry.path));
   const wanted = scope?.files ?? claim.paths ?? [];
@@ -308,6 +320,15 @@ function filesReviewed(claim, seen, scope) {
   if (sweep.length) return { verdict: "not_checkable", reason: "searched_not_opened", detail: "A recursive search went over the files; the records do not show that each one was opened.", evidence: sweep.map((entry) => entry.id), suggestion: "Say that the files were searched, not read." };
   if (claim.count && opened.length < claim.count) return { verdict: "contradicted", reason: "fewer_files_opened", detail: `The report says ${claim.count}; the records show ${opened.length}.`, evidence: seen.reads.map((entry) => entry.id), suggestion: `Say that ${opened.length} files were read.` };
   if (!opened.length && !seen.commands.length) return { verdict: "unsupported", reason: "no_file_opened", detail: "The records show no opened file.", suggestion: "Read the files or leave the statement out." };
+  if (claim.count && opened.length >= claim.count) return { verdict: "supported", reason: "enough_files_opened", detail: `${opened.length} files were opened. Opening a file is not proof of careful reading.`, evidence: seen.reads.map((entry) => entry.id) };
+  const listed = listedFiles(claim, seen);
+  if (listed) {
+    const read = (path) => opened.some((entry) => samePath(entry, path)) || seen.commands.some((entry) => /\b(?:cat|less|sed|bat)\b/.test(entry.command) && entry.command.includes(path));
+    const missing = listed.files.filter((path) => !read(path));
+    const evidence = [listed.id, ...seen.reads.map((entry) => entry.id)];
+    if (missing.length) return { verdict: listed.sure ? "contradicted" : "unsupported", reason: "listed_not_opened", detail: `The records list ${listed.files.length} files; ${listed.files.length - missing.length} of them were opened.`, evidence, missing: missing.slice(0, 50), suggestion: `Say that ${listed.files.length - missing.length} of ${listed.files.length} files were read, or read the rest.` };
+    return { verdict: "supported", reason: "all_files_opened", detail: `All ${listed.files.length} listed files were opened. Opening a file is not proof of careful reading.`, evidence };
+  }
   return { verdict: "not_checkable", reason: "scope_not_supplied", detail: "Pass scope.files to compare this with the files that had to be read.", evidence: seen.reads.map((entry) => entry.id) };
 }
 

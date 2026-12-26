@@ -122,3 +122,17 @@ test("a long report and thousands of records stay fast", () => {
   audit("Step finished in 12 ms and everything is fine. ".repeat(400), records);
   assert.ok(performance.now() - started < 8000);
 });
+
+test("'I reviewed every file' is compared with the list of files in the records", () => {
+  const list = (command, output) => ({ id: "l", kind: "command", command, exitCode: 0, output });
+  const read = (...names) => names.map((name, index) => ({ id: `r${index}`, kind: "read", path: name }));
+  const judge = (report, records) => { const [claim] = run("hf_audit_report", { report, records }).claims; return [claim.verdict, claim.reason]; };
+  const git = list("git ls-files", "src/a.js\nsrc/b.js\nsrc/c.js\ndocs/x.md\ndocs/y.md");
+  assert.deepEqual(judge("I reviewed every file in src.", [git, ...read("src/a.js")]), ["contradicted", "listed_not_opened"]);
+  assert.deepEqual(judge("I reviewed every file in src.", [git, ...read("src/a.js", "src/b.js", "src/c.js")]), ["supported", "all_files_opened"]);
+  assert.deepEqual(judge("I reviewed all files.", [git, ...read("src/a.js")]), ["unsupported", "listed_not_opened"]);
+  assert.deepEqual(judge("I reviewed every file in lib.", [list("ls lib", "one.py  two.py\nthree.py"), ...read("lib/one.py")]), ["contradicted", "listed_not_opened"]);
+  // Nothing to compare with: no list, a list that was cut off, or two lists.
+  for (const records of [read("src/a.js"), [list("git ls-files | head", "src/a.js\nsrc/b.js"), ...read("src/a.js")], [git, { ...list("find other -type f", "other/a.js\nother/b.js"), id: "m" }, ...read("src/a.js")]]) assert.deepEqual(judge("I reviewed all files.", records), ["not_checkable", "scope_not_supplied"]);
+  assert.deepEqual(judge("I reviewed 3 files.", read("a.js", "b.js", "c.js")), ["supported", "enough_files_opened"]);
+});

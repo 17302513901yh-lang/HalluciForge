@@ -3,7 +3,7 @@
 HalluciForge is one Node.js program without dependencies. The shortest way, for any client that starts an MCP server with a command:
 
 ```sh
-npx -y halluciforge@0.6.0 mcp --tools compact
+npx -y halluciforge@0.7.0 mcp --tools compact
 ```
 
 Or clone it once and point your agent at it. Replace `/path/to` with your own folder.
@@ -25,6 +25,7 @@ node HalluciForge/src/cli.mjs tools --tools essential
 | Codex 0.180.0 | Connects, lists the tools and calls one through its app server, without a model |
 | Gemini CLI 0.74.1 | Connects; the extension passes its validator. No session with a model |
 | Qwen Code 0.32.0 | Connects. No session with a model |
+| GitHub Copilot CLI 1.0.129 | Accepts the server with `copilot mcp add halluciforge -- npx -y halluciforge mcp --tools compact`. Not connected: that takes a login |
 | All others on this page | Configuration follows their documented format; not run here |
 
 Tell us in an issue what works and what does not.

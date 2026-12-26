@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0
+
+The newer tools were measured for the first time, also on sentences by other people. That went badly at first and led to most of this release. [Numbers](docs/benchmarks.md#tools-that-read-ordinary-sentences).
+
+### Added
+
+- `hf_contradiction` compares sentences that differ in one place: numbers in words, colours, days, countries and more than seventy pairs of opposites, in English and Dutch. "All" against "two were not", and "none" against "three". When the rules do not know the words, the pair comes back under `lookYourself`.
+- "I reviewed every file" is compared with the list of files in the log, such as the output of `git ls-files`.
+- `failedRuns` in `hf_measure_check`: crashed runs can no longer make a change look better.
+- [What research and other projects run into](docs/fields.md), by field.
+- A `Dockerfile` for directories that build the server.
+
+### Changed
+
+- `hf_route` knows how people ask for each tool. In the first run it found the right one for 17 of 30 questions.
+- `hf_numeric_check` reads "4 kg, 6 kg and 9 kg, together 19 kg", "which is" and "at 12 each".
+
+### Fixed
+
+- `hf_source_check` called an author wrong when the name was written in another order, with initials first or last, with a particle such as "van den", or without accents.
+- `hf_context_drift` missed "leave this alone" and "keep this unchanged", and changes that used other words than the demand.
+- `hf_silent_failure` missed error messages from web services and scripts that end with exit code 0.
+- "Step 3 is done" and "step 4 is done" are no longer a contradiction.
+
 ## 0.6.0
 
 HalluciForge now helps with long tasks, with working an idea out, and with the question whether a change really helped. An agent can start with three tools and still reach all 66.

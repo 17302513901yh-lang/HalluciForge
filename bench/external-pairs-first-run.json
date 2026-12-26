@@ -1,0 +1,438 @@
+{
+ "commit": "c06f137",
+ "note": "First run of hf_contradiction on pairs written and labelled by other people. dev may be read afterwards, test may not.",
+ "runs": [
+  {
+   "set": "breaking",
+   "part": "dev",
+   "pairs": 1628,
+   "total": {
+    "contradiction": 1416,
+    "found": 32,
+    "other": 212,
+    "falseAlarm": 2,
+    "recall": 0.023,
+    "falseAlarmRate": 0.009
+   },
+   "byGroup": {
+    "instruments": {
+     "contradiction": 7,
+     "found": 0,
+     "other": 1,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "antonyms": {
+     "contradiction": 220,
+     "found": 2,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0.009,
+     "falseAlarmRate": null
+    },
+    "rooms": {
+     "contradiction": 119,
+     "found": 0,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": null
+    },
+    "cardinals": {
+     "contradiction": 170,
+     "found": 28,
+     "other": 3,
+     "falseAlarm": 0,
+     "recall": 0.165,
+     "falseAlarmRate": 0
+    },
+    "vegetables": {
+     "contradiction": 11,
+     "found": 0,
+     "other": 7,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "drinks": {
+     "contradiction": 151,
+     "found": 0,
+     "other": 4,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "synonyms": {
+     "contradiction": 0,
+     "found": 0,
+     "other": 186,
+     "falseAlarm": 2,
+     "recall": null,
+     "falseAlarmRate": 0.011
+    },
+    "colors": {
+     "contradiction": 126,
+     "found": 0,
+     "other": 4,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "antonyms_wordnet": {
+     "contradiction": 133,
+     "found": 2,
+     "other": 5,
+     "falseAlarm": 0,
+     "recall": 0.015,
+     "falseAlarmRate": 0
+    },
+    "materials": {
+     "contradiction": 90,
+     "found": 0,
+     "other": 1,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "ordinals": {
+     "contradiction": 138,
+     "found": 0,
+     "other": 1,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "nationalities": {
+     "contradiction": 118,
+     "found": 0,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": null
+    },
+    "countries": {
+     "contradiction": 125,
+     "found": 0,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": null
+    },
+    "planets": {
+     "contradiction": 8,
+     "found": 0,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": null
+    }
+   }
+  },
+  {
+   "set": "breaking",
+   "part": "test",
+   "pairs": 6565,
+   "total": {
+    "contradiction": 5748,
+    "found": 125,
+    "other": 817,
+    "falseAlarm": 5,
+    "recall": 0.022,
+    "falseAlarmRate": 0.006
+   },
+   "byGroup": {
+    "colors": {
+     "contradiction": 564,
+     "found": 0,
+     "other": 5,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "antonyms": {
+     "contradiction": 927,
+     "found": 25,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0.027,
+     "falseAlarmRate": null
+    },
+    "instruments": {
+     "contradiction": 50,
+     "found": 0,
+     "other": 7,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "rooms": {
+     "contradiction": 469,
+     "found": 0,
+     "other": 7,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "cardinals": {
+     "contradiction": 556,
+     "found": 80,
+     "other": 30,
+     "falseAlarm": 0,
+     "recall": 0.144,
+     "falseAlarmRate": 0
+    },
+    "materials": {
+     "contradiction": 306,
+     "found": 0,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": null
+    },
+    "drinks": {
+     "contradiction": 570,
+     "found": 0,
+     "other": 6,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "antonyms_wordnet": {
+     "contradiction": 549,
+     "found": 20,
+     "other": 19,
+     "falseAlarm": 2,
+     "recall": 0.036,
+     "falseAlarmRate": 0.105
+    },
+    "vegetables": {
+     "contradiction": 71,
+     "found": 0,
+     "other": 20,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "synonyms": {
+     "contradiction": 0,
+     "found": 0,
+     "other": 708,
+     "falseAlarm": 3,
+     "recall": null,
+     "falseAlarmRate": 0.004
+    },
+    "ordinals": {
+     "contradiction": 509,
+     "found": 0,
+     "other": 15,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": 0
+    },
+    "nationalities": {
+     "contradiction": 637,
+     "found": 0,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": null
+    },
+    "planets": {
+     "contradiction": 52,
+     "found": 0,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": null
+    },
+    "countries": {
+     "contradiction": 488,
+     "found": 0,
+     "other": 0,
+     "falseAlarm": 0,
+     "recall": 0,
+     "falseAlarmRate": null
+    }
+   }
+  }
+ ],
+ "later": {
+  "commit": "8f4862d",
+  "note": "After reading dev of Breaking NLI. The test parts were only counted.",
+  "runs": [
+   {
+    "set": "breaking",
+    "part": "test",
+    "pairs": 6565,
+    "total": {
+     "contradiction": 5748,
+     "found": 3313,
+     "askedToLook": 1440,
+     "other": 817,
+     "falseAlarm": 22,
+     "askedForNothing": 691,
+     "recall": 0.576,
+     "falseAlarmRate": 0.027
+    },
+    "byGroup": {
+     "colors": {
+      "contradiction": 564,
+      "found": 440,
+      "askedToLook": 61,
+      "other": 5,
+      "falseAlarm": 5,
+      "askedForNothing": 0,
+      "recall": 0.78,
+      "falseAlarmRate": 1
+     },
+     "antonyms": {
+      "contradiction": 927,
+      "found": 833,
+      "askedToLook": 26,
+      "other": 0,
+      "falseAlarm": 0,
+      "askedForNothing": 0,
+      "recall": 0.899,
+      "falseAlarmRate": null
+     },
+     "instruments": {
+      "contradiction": 50,
+      "found": 0,
+      "askedToLook": 25,
+      "other": 7,
+      "falseAlarm": 0,
+      "askedForNothing": 1,
+      "recall": 0,
+      "falseAlarmRate": 0
+     },
+     "rooms": {
+      "contradiction": 469,
+      "found": 0,
+      "askedToLook": 185,
+      "other": 7,
+      "falseAlarm": 0,
+      "askedForNothing": 7,
+      "recall": 0,
+      "falseAlarmRate": 0
+     },
+     "cardinals": {
+      "contradiction": 556,
+      "found": 523,
+      "askedToLook": 12,
+      "other": 30,
+      "falseAlarm": 11,
+      "askedForNothing": 0,
+      "recall": 0.941,
+      "falseAlarmRate": 0.367
+     },
+     "materials": {
+      "contradiction": 306,
+      "found": 196,
+      "askedToLook": 104,
+      "other": 0,
+      "falseAlarm": 0,
+      "askedForNothing": 0,
+      "recall": 0.641,
+      "falseAlarmRate": null
+     },
+     "drinks": {
+      "contradiction": 570,
+      "found": 0,
+      "askedToLook": 384,
+      "other": 6,
+      "falseAlarm": 0,
+      "askedForNothing": 4,
+      "recall": 0,
+      "falseAlarmRate": 0
+     },
+     "antonyms_wordnet": {
+      "contradiction": 549,
+      "found": 249,
+      "askedToLook": 242,
+      "other": 19,
+      "falseAlarm": 3,
+      "askedForNothing": 15,
+      "recall": 0.454,
+      "falseAlarmRate": 0.158
+     },
+     "vegetables": {
+      "contradiction": 71,
+      "found": 0,
+      "askedToLook": 67,
+      "other": 20,
+      "falseAlarm": 0,
+      "askedForNothing": 20,
+      "recall": 0,
+      "falseAlarmRate": 0
+     },
+     "synonyms": {
+      "contradiction": 0,
+      "found": 0,
+      "askedToLook": 0,
+      "other": 708,
+      "falseAlarm": 3,
+      "askedForNothing": 644,
+      "recall": null,
+      "falseAlarmRate": 0.004
+     },
+     "ordinals": {
+      "contradiction": 509,
+      "found": 481,
+      "askedToLook": 25,
+      "other": 15,
+      "falseAlarm": 0,
+      "askedForNothing": 0,
+      "recall": 0.945,
+      "falseAlarmRate": 0
+     },
+     "nationalities": {
+      "contradiction": 637,
+      "found": 160,
+      "askedToLook": 250,
+      "other": 0,
+      "falseAlarm": 0,
+      "askedForNothing": 0,
+      "recall": 0.251,
+      "falseAlarmRate": null
+     },
+     "planets": {
+      "contradiction": 52,
+      "found": 32,
+      "askedToLook": 20,
+      "other": 0,
+      "falseAlarm": 0,
+      "askedForNothing": 0,
+      "recall": 0.615,
+      "falseAlarmRate": null
+     },
+     "countries": {
+      "contradiction": 488,
+      "found": 399,
+      "askedToLook": 39,
+      "other": 0,
+      "falseAlarm": 0,
+      "askedForNothing": 0,
+      "recall": 0.818,
+      "falseAlarmRate": null
+     }
+    }
+   },
+   {
+    "set": "negation",
+    "part": "test",
+    "pairs": 1179,
+    "total": {
+     "contradiction": 325,
+     "found": 29,
+     "askedToLook": 0,
+     "other": 854,
+     "falseAlarm": 10,
+     "askedForNothing": 2,
+     "recall": 0.089,
+     "falseAlarmRate": 0.012
+    }
+   }
+  ]
+ }
+}

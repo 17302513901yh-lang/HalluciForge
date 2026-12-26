@@ -1,3 +1,4 @@
+import { labelled, wordSwap } from "./word-swap.mjs";
 import { clauses, filePaths, sentences } from "./report-claims.mjs";
 import { assertUnique } from "./schema.mjs";
 import { excerpt, jaccard, numbers, round, sameNumber, words } from "./text.mjs";
@@ -74,11 +75,33 @@ export function assumptionMap({ text, conclusion }) {
 }
 
 const NEGATION = /\b(?:not|no|never|none|without|cannot|can't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|niet|geen|nooit|zonder)\b/iu;
-const OPPOSITES = [["increase", "decrease"], ["increased", "decreased"], ["rose", "fell"], ["up", "down"], ["faster", "slower"], ["higher", "lower"], ["more", "less"], ["better", "worse"], ["pass", "fail"], ["passed", "failed"], ["passes", "fails"], ["safe", "unsafe"], ["enabled", "disabled"], ["on", "off"], ["open", "closed"], ["true", "false"], ["valid", "invalid"], ["present", "absent"], ["before", "after"], ["always", "never"], ["all", "none"], ["success", "failure"], ["hoger", "lager"], ["sneller", "trager"], ["meer", "minder"], ["beter", "slechter"], ["aan", "uit"], ["veilig", "onveilig"], ["geslaagd", "mislukt"]];
+const OPPOSITES = [["increase", "decrease"], ["increased", "decreased"], ["rose", "fell"], ["up", "down"], ["faster", "slower"], ["higher", "lower"], ["more", "less"], ["better", "worse"], ["pass", "fail"], ["passed", "failed"], ["passes", "fails"], ["safe", "unsafe"], ["enabled", "disabled"], ["on", "off"], ["open", "closed"], ["open", "gesloten"], ["open", "dicht"], ["locked", "unlocked"], ["much", "little"], ["many", "few"], ["everyone", "nobody"], ["everybody", "nobody"], ["everything", "nothing"], ["iedereen", "niemand"], ["alles", "niets"], ["rises", "falls"], ["rising", "falling"], ["gained", "lost"], ["gestegen", "gedaald"], ["steeg", "daalde"], ["stijgt", "daalt"], ["hot", "cold"], ["warm", "koud"], ["full", "empty"], ["vol", "leeg"], ["early", "late"], ["cheap", "expensive"], ["cheaper", "dearer"], ["larger", "smaller"], ["bigger", "smaller"], ["longer", "shorter"], ["stronger", "weaker"], ["groter", "kleiner"], ["langer", "korter"], ["sterker", "zwakker"], ["easy", "hard"], ["easier", "harder"], ["possible", "impossible"], ["legal", "illegal"], ["known", "unknown"], ["allowed", "forbidden"], ["alive", "dead"], ["won", "lost"], ["accepted", "rejected"], ["increases", "decreases"], ["grew", "shrank"], ["best", "worst"], ["first", "last"], ["true", "false"], ["valid", "invalid"], ["present", "absent"], ["before", "after"], ["always", "never"], ["all", "none"], ["success", "failure"], ["hoger", "lager"], ["sneller", "trager"], ["meer", "minder"], ["beter", "slechter"], ["aan", "uit"], ["veilig", "onveilig"], ["geslaagd", "mislukt"]];
 const LIGHT = new Set("the a an is are was were be been it its this that these those of to in on at for and or but by with from as has have had do does did de het een en van op voor met is zijn was dat dit die er".split(" "));
 const content = (value) => words(value).filter((word) => !LIGHT.has(word) && !NEGATION.test(word) && !/^\d/.test(word)).map((word) => (word.length > 3 && !OPPOSITES.some((pair) => pair.includes(word)) ? word.replace(/s$/, "") : word));
 
+// "All were tested" against "two were not tested"; "none failed" against "three failed".
+const AMOUNT = "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|some|several|a few|half|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|sommige|enkele|een paar)";
+const ALL = /\b(?:all|every|each|alle|elke?|allemaal)\b(?:\s+of the)?/iu;
+const NOBODY = /\b(?:none|no|not one|geen(?: enkele)?)\b(?:\s+(?:of the|van de))?/iu;
+const SOME = new RegExp(`\\b${AMOUNT}\\b(?:\\s+(?:of the|van de))?`, "iu");
+function amounts(a, b) {
+  for (const [whole, part] of [[a, b], [b, a]]) {
+    if (!SOME.test(part) || ALL.test(part) || NOBODY.test(part)) continue;
+    const denied = NEGATION.test(part);
+    const rest = (value, amount) => new Set(content(value.replace(amount, " ")));
+    if (ALL.test(whole) && !NEGATION.test(whole) && denied && jaccard(rest(whole, ALL), rest(part, SOME)) >= 0.75) return { kind: "all_against_some", detail: "One says that it holds for all, the other names exceptions.", alike: 1 };
+    if (NOBODY.test(whole) && !denied && jaccard(rest(whole, NOBODY), rest(part, SOME)) >= 0.75) return { kind: "none_against_some", detail: "One says none, the other names some.", alike: 1 };
+  }
+  return null;
+}
+
+const labels = (value) => (labelled(value).match(/\p{L}+_\d[\d.]*/gu) ?? []).join().toLowerCase();
+
 function conflict(a, b) {
+  const quantity = amounts(a, b);
+  if (quantity) return quantity;
+  const swap = NEGATION.test(a) === NEGATION.test(b) ? wordSwap(a, b) : null;
+  if (swap && !swap.unsure) return { ...swap, alike: 1 };
   const [left, right] = [content(a), content(b)];
   if (Math.min(left.length, right.length) < 2) return null;
   const [setA, setB] = [new Set(left), new Set(right)];
@@ -90,26 +113,30 @@ function conflict(a, b) {
   if (pair && !flipped) return { kind: "opposite_words", detail: `"${pair[0]}" against "${pair[1]}"`, alike };
   if (flipped && !pair) return { kind: "negation", detail: "One says that it is so, the other that it is not.", alike };
   if (flipped) return null;
+  // Another step, page or version is another subject.
+  if (labelled(a) !== a && labels(a) !== labels(b)) return swap ? { ...swap, alike: 1 } : null;
   const [m, n] = [numbers(a), numbers(b)];
   if (m.length && m.length === n.length && alike >= 0.7) {
     const other = m.findIndex((entry, index) => !sameNumber(entry, n[index]) || entry.percent !== n[index].percent);
     if (other >= 0) return { kind: "other_number", detail: `${m[other].raw} against ${n[other].raw}`, alike };
   }
-  return null;
+  return swap ? { ...swap, alike: 1 } : null;
 }
 
 export function findContradictions({ texts }) {
   assertUnique(texts, "text");
   const parts = texts.flatMap((entry) => pieces(entry.text).filter((part) => kindOf(part.text) !== "question").slice(0, 200).map((part) => ({ textId: entry.id, at: entry.at, by: entry.by, text: part.text, start: part.start }))).slice(0, 600);
   const conflicts = [];
+  const unsure = [];
   for (let i = 0; i < parts.length && conflicts.length < 60; i += 1) for (let j = 0; j < i; j += 1) {
     const found = conflict(parts[j].text, parts[i].text);
     if (!found) continue;
     const [a, b] = [parts[j], parts[i]];
     const show = (part) => ({ textId: part.textId, text: excerpt(part.text, 240), start: part.start });
-    conflicts.push({ kind: found.kind, where: a.textId === b.textId ? "within_one_text" : "between_texts", detail: found.detail, a: show(a), b: show(b), ...(a.at && b.at && a.at !== b.at ? { note: "Written at different times. The later one may be an update; then the earlier one is out of date." } : {}) });
+    if (found.unsure && unsure.length >= 20) continue;
+    (found.unsure ? unsure : conflicts).push({ kind: found.kind, where: a.textId === b.textId ? "within_one_text" : "between_texts", detail: found.detail, a: show(a), b: show(b), ...(a.at && b.at && a.at !== b.at ? { note: "Written at different times. The later one may be an update; then the earlier one is out of date." } : {}) });
   }
-  return { schemaVersion: 1, status: conflicts.length ? "contradictions_found" : "none_found", compared: parts.length, conflicts: conflicts.slice(0, 50), nextAction: conflicts.length ? "Find out which one is right from a source, not from which one is said more often. Then correct the other." : "No two statements contradict each other in wording. They can still disagree in other words.", limitations: ["Compares statements that use mostly the same words. A contradiction in other words is not found.", "Two different values can both be right, for example at different times or for different cases."] };
+  return { schemaVersion: 1, status: conflicts.length ? "contradictions_found" : "none_found", compared: parts.length, conflicts: conflicts.slice(0, 50), ...(unsure.length ? { lookYourself: unsure } : {}), nextAction: conflicts.length ? "Find out which one is right from a source, not from which one is said more often. Then correct the other." : unsure.length ? `Two sentences are the same except for one place: ${unsure[0].detail}. Can both be true?` : "No two statements contradict each other in wording. They can still disagree in other words.", limitations: ["Compares statements that use mostly the same words. A contradiction in other words is not found.", "lookYourself holds sentences that differ in one place, where these rules do not know the words. Often both can be true.", "Two different values can both be right, for example at different times or for different cases."] };
 }
 
 const UNITS = { ms: ["time", 0.001], s: ["time", 1], sec: ["time", 1], second: ["time", 1], seconden: ["time", 1], seconde: ["time", 1], min: ["time", 60], minute: ["time", 60], minuten: ["time", 60], minuut: ["time", 60], h: ["time", 3600], hour: ["time", 3600], uur: ["time", 3600], day: ["time", 86400], dag: ["time", 86400], dagen: ["time", 86400], week: ["time", 604800], weken: ["time", 604800], mm: ["length", 0.001], cm: ["length", 0.01], m: ["length", 1], meter: ["length", 1], km: ["length", 1000], mg: ["mass", 0.001], g: ["mass", 1], gram: ["mass", 1], kg: ["mass", 1000], ton: ["mass", 1e6], ml: ["volume", 0.001], l: ["volume", 1], liter: ["volume", 1], litre: ["volume", 1], kb: ["data", 1e3], mb: ["data", 1e6], gb: ["data", 1e9], tb: ["data", 1e12], kib: ["data", 1024], mib: ["data", 1048576], gib: ["data", 1073741824] };
@@ -146,7 +173,15 @@ const SUMS = [
     const raw = m.at(-1);
     return { holds: close(read(raw)[0], real, raw), expected: show(real) };
   } },
-  { name: "unit", pattern: new RegExp(`${N}\\s*([a-zA-Z]{1,8})\\s*(?:\\(|=|,?\\s*(?:or|or about|that is|i\\.e\\.|oftewel|dus|is)\\s+)\\s*(?:about |around |ongeveer |circa |ca\\. ?)?${N}\\s*([a-zA-Z]{1,8})\\b`, "g"), check: (m) => {
+  { name: "together", pattern: new RegExp(`((?:${N}\\s*[\\p{L}€$£%]{0,12}(?:\\s*,\\s*(?:and\\s+|en\\s+)?|\\s+(?:and|en|plus)\\s+)){1,20}${N}\\s*[\\p{L}€$£%]{0,12})[^.;\\d]{0,12}\\b(?:together|altogether|in total|for a total of|adding up to|which adds up to|a total of|samen|in totaal|bij elkaar)\\b[^.;\\d]{0,12}${N}`, "giu"), check: (m) => {
+    const parts = [...m[1].matchAll(new RegExp(`${N}\\s*([\\p{L}€$£%]{0,12})`, "gu"))].map((part) => [read(part[1])[0], part[2]]);
+    // Different units cannot be added here.
+    if (parts.length < 2 || new Set(parts.map((part) => part[1]).filter((unit) => unit && !/^(?:and|en|plus)$/.test(unit))).size > 1) return null;
+    const real = parts.reduce((sum, part) => sum + part[0], 0);
+    return { holds: close(read(m.at(-1))[0], real, m.at(-1)), expected: show(real) };
+  } },
+  { name: "price", pattern: new RegExp(`\\b(?:at|à|tegen)\\s+[€$£]?\\s*${N}\\s*(?:euros?|dollars?|pounds?)?\\s*(?:each|per \\p{L}+|apiece|per stuk),?\\s*${N}\\s+\\p{L}+\\s+(?:costs?|kosten|is|are|makes?)\\s+[€$£]?\\s*${N}`, "giu"), check: (m) => { const real = read(m[1])[0] * read(m[2])[0]; return { holds: close(read(m[3])[0], real, m[3]), expected: show(real) }; } },
+  { name: "unit", pattern: new RegExp(`${N}\\s*([a-zA-Z]{1,8})\\s*(?:\\(|=|,?\\s*(?:or|or about|which is|which equals|equals|dat is|ofwel|that is|i\\.e\\.|oftewel|dus|is)\\s+)\\s*(?:about |around |ongeveer |circa |ca\\. ?)?${N}\\s*([a-zA-Z]{1,8})\\b`, "g"), check: (m) => {
     const [from, to] = [unitOf(m[2]), unitOf(m[4])];
     if (!from || !to || from[0] !== to[0] || from[1] === to[1]) return null;
     const holds = any(read(m[1]), read(m[3]), (a, b) => close(b, (a * from[1]) / to[1], m[3]) || Math.abs(b - (a * from[1]) / to[1]) / Math.abs(b || 1) < 0.01);

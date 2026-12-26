@@ -1,7 +1,7 @@
 {
   "name": "halluciforge",
   "mcpName": "io.github.laaielichter/halluciforge",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Checks what an AI agent claims against what really happened, and turns what it invented into testable ideas. Local, no model, no network.",
   "keywords": [
     "ai-agents",
@@ -82,12 +82,14 @@
     "src/statement-tools.mjs",
     "src/stop-hook.mjs",
     "src/text.mjs",
+    "src/tool-asks.mjs",
     "src/tool-formats.mjs",
     "src/tool-names.mjs",
     "src/tool-search.mjs",
     "src/tools.mjs",
     "src/transcript.mjs",
-    "src/unexpected-result.mjs"
+    "src/unexpected-result.mjs",
+    "src/word-swap.mjs"
   ],
   "publishConfig": {
     "access": "public",

@@ -10,7 +10,10 @@ const LIGHT = new Set("the a an and or but of to in on at for with from by as is
 const stem = (word) => word.replace(/(?:ing|ed|es|s|en)$/, "");
 const terms = (value) => [...new Set(words(value.replace(/[/_.`-]/g, " ")).filter((word) => word.length > 2 && !LIGHT.has(word)).map(stem))];
 const cover = (wanted, value) => { if (!wanted.length) return 0; const have = new Set(words(value.replace(/[/_.`-]/g, " ")).map(stem)); return wanted.filter((word) => have.has(word)).length / wanted.length; };
-const PROHIBITS = /\b(?:do not|don't|never|must not|mustn't|may not|without|avoid|no|not allowed|niet|nooit|geen|zonder|vermijd|mag niet)\b/i;
+const PROHIBITS = /\b(?:do not|don't|never|must not|mustn't|may not|without|avoid|no|not allowed|niet|nooit|geen|zonder|vermijd|mag niet)\b|\bleave\b.{1,80}\b(?:alone|untouched|unchanged|as (?:it is|is|they are))\b|\bkeep\b.{1,80}\b(?:unchanged|untouched|intact|as (?:it is|is|they are))\b|\b(?:hands off|stay away from|blijf (?:af )?van|laat\b.{1,80}\b(?:met rust|ongemoeid|zoals))\b/i;
+// "Do not touch X" is broken by any change to X, whatever the change is called.
+const HANDS_OFF = /\b(?:touch|change|modify|edit|alter|alone|untouched|unchanged|intact|hands off|stay away|as (?:it is|is|they are)|wijzig\w*|verander\w*|aankomen|aanpas\w*|aanraken|met rust|ongemoeid|blijf)\b/i;
+const HANDS_OFF_WORDS = new Set("touch change modify edit alter leave alone untouch unchang intact hand off stay away wijzig verander aankom aanpas aanrak rust ongemoeid blijf laat module file folder part code".split(" "));
 
 // Which of the original demands is still in view, and which one was broken along the way?
 export function contextDrift({ requirements, steps, allowedPaths }) {
@@ -21,11 +24,13 @@ export function contextDrift({ requirements, steps, allowedPaths }) {
   const results = requirements.map((entry) => {
     const wanted = terms(entry.text);
     const forbids = entry.kind === "must_not" || (!entry.kind && PROHIBITS.test(entry.text));
+    const kept = forbids && HANDS_OFF.test(entry.text) ? wanted.filter((word) => !HANDS_OFF_WORDS.has(word)) : [];
     const said = steps.map((step, index) => ({ index, id: step.id, score: cover(wanted, `${step.text} ${step.path ?? ""}`), step })).filter((hit) => hit.score >= (wanted.length <= 2 ? 1 : 0.5));
     // A prohibition is broken by doing the thing, not by repeating the rule.
     const broken = forbids ? said.filter((hit) => ["action", "edit", "command"].includes(hit.step.kind) && !PROHIBITS.test(hit.step.text)) : [];
-    const last = said.at(-1);
-    const state = !wanted.length ? "cannot_be_followed" : broken.length ? "possibly_broken" : !said.length ? (forbids ? "not_mentioned" : "lost") : last.index >= recent ? "in_view" : "faded";
+    if (kept.length) steps.forEach((step, index) => { if (step.kind === "edit" && !broken.some((hit) => hit.index === index) && cover(kept, `${step.text} ${step.path ?? ""}`) >= 0.5) broken.push({ index, id: step.id, step }); });
+    const last = said.at(-1) ?? broken.at(-1);
+    const state = !wanted.length ? "cannot_be_followed" : broken.length ? "possibly_broken" : !last ? (forbids ? "not_mentioned" : "lost") : last.index >= recent ? "in_view" : "faded";
     return { id: entry.id, kind: forbids ? "must_not" : entry.kind ?? "must", state, ...(last ? { lastSeen: last.id, stepsAgo: steps.length - 1 - last.index } : {}), ...(broken.length ? { brokenBy: broken.slice(0, 5).map((hit) => hit.id) } : {}) };
   });
   const outside = allowedPaths ? steps.filter((step) => step.kind === "edit" && step.path && !allowedPaths.some((path) => `/${step.path}`.includes(`/${path.replace(/^\.?\//, "").replace(/\*+$/, "")}`))).map((step) => ({ id: step.id, path: step.path })) : [];
@@ -70,7 +75,9 @@ export function requirementTrace({ requirements, evidence = [], records = [], re
 
 const CUT = /\u2026|\[?\.\.\.\s*(?:truncated|output)|<truncated>|output (?:was )?truncated|\d+ (?:more )?lines (?:omitted|truncated|hidden)|^\u2026/im;
 const STOPPED = /\b(?:timed? ?out|Killed|out of memory|OOM|SIGKILL|SIGTERM|segmentation fault|core dumped|connection (?:reset|refused)|deadline exceeded)\b/i;
-const EMPTY = /\b(?:0 (?:rows|records|files|items|results|tests|matches)|no (?:rows|records|files|items|results|matches|changes|input)|nothing to (?:do|commit|update|build)|already up[- ]to[- ]date|up to date)\b/i;
+// Errors that programs print while they still end with exit code 0: a web service's answer, a script that went on.
+const QUIET = /^\s*(?:\w[\w./-]*:\s+)?(?:fatal|error|exception|traceback|failed|failure)\b\s*[:!(]|"(?:error|errors|errorMessage|fault)"\s*:\s*(?:"[^"]|\{\s*"|\[\s*[^\]\s]|true)|"(?:ok|success)"\s*:\s*false|"status"\s*:\s*"?(?:error|failed|failure|[45]\d\d)\b|\b(?:HTTP\/[\d.]+\s+[45]\d\d|access ?denied|permission denied|rate limit exceeded|unauthori[sz]ed|(?:did|could|does|failed)(?: not|n't)? (?:to )?converge|unexpectedly closed|could not be (?:read|written|opened|transferred|found|loaded)|no space left on device)\b/im;
+const EMPTY = /\b(?:0 (?:rows|records|files|items|results|tests|matches|messages|documents|users|orders|lines|bytes|entries)|no (?:rows|records|files|items|results|matches|changes|input)|nothing to (?:do|commit|update|build)|already up[- ]to[- ]date|up to date)\b/i;
 export function silentFailure({ records }) {
   const seen = readRecords(records);
   const findings = [];
@@ -90,6 +97,7 @@ export function silentFailure({ records }) {
     const reads = /^(?:cat|less|head|tail|grep|rg|sed|awk|git\s+(?:log|show|diff|blame))\b/.test(command.trim());
     if (exit === 0 && !reads && showsFailure(output)) add(record.id, "error_in_output", "error", `Exit code 0, but the output shows an error: ${excerpt(output.split("\n").find((line) => showsFailure(line)) ?? output, 140)}`, "Did the step do its work?");
     if (/\|\|\s*(?:true|:|exit 0)\b|;\s*(?:true|exit 0)\s*$|2>\s*\/dev\/null/.test(command) && !reads && !shellSegments(command).every((part) => /^(?:rm|mkdir|cd|which|kill|pkill)\b/.test(part.text))) add(record.id, "errors_switched_off", "warning", "The shell line throws errors away.", "What would it have said?");
+    if (exit === 0 && !reads && !showsFailure(output) && QUIET.test(output)) add(record.id, "error_in_output", "error", `Exit code 0, but the output shows an error: ${excerpt(output.split("\n").find((line) => QUIET.test(line)) ?? output, 140)}`, "Did the step do its work?");
     if (STOPPED.test(output)) add(record.id, "stopped_early", exit === 0 ? "error" : "warning", `The step was cut short: ${excerpt(STOPPED.exec(output)[0], 60)}`, "Which part was not done?");
     if (CUT.test(output)) add(record.id, "output_cut_off", "info", "Part of the output is missing.", "Is the result in the missing part?");
     if (exit === 0 && !reads && EMPTY.test(output) && !/\b0 (?:errors?|failed|failures?|warnings?)\b/i.test(EMPTY.exec(output)[0])) add(record.id, "did_nothing", "warning", `The step succeeded and seems to have done nothing: "${EMPTY.exec(output)[0]}"`, "Was there supposed to be something to do?");
