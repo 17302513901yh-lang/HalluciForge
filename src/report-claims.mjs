@@ -8,14 +8,19 @@ const EXTENSIONS = "ts|tsx|js|jsx|mjs|cjs|mts|cts|py|pyi|rb|go|rs|java|kt|kts|sc
 const PATH = new RegExp(`(?<![\\w/@.-])(?:\\.{0,2}/)?(?:[\\w@.-]+/)*[\\w@.-]*[\\w-]\\.(?:${EXTENSIONS})(?![\\w/(]|\\.\\w)|(?<=\`)(?:Dockerfile|Makefile|[\\w@.-]+(?:/[\\w@.-]+)+/?)(?=\`)`, "g");
 
 const SUBJECT = {
-  test: /\b(?:tests?|testen|test ?suites?|testsuite|specs?|suite)\b/i,
+  test: /\b(?:tests?|testen|test ?suites?|testsuite|specs?|suite|vitest|jest|pytest|mocha|playwright|cypress|rspec|phpunit|junit|ctest|unittest)\b/i,
   build: /\b(?:builds?|compilation|compiles|compiled|compileert|gecompileerd)\b/i,
-  lint: /\b(?:lint(?:er|ing)?|eslint|ruff|clippy|flake8)\b/i,
+  lint: /\b(?:lint(?:er|ing)?|eslint|ruff|clippy|flake8|pylint|stylelint|rubocop|shellcheck|golangci-lint)\b/i,
   typecheck: /\b(?:type[- ]?(?:check(?:s|ing|er)?|errors?)|tsc|mypy|pyright|types(?=,? (?:and |en )?(?:tests?|lint))|(?<=(?:lint|tests?),? (?:and |en )?)types)\b/i,
   ci: /\b(?:CI|pipeline)\b/,
 };
-const GOOD = /\b(?:(?:down to|now(?: at)?|are|zijn) (?:zero|0|nul|gone|weg)|pass(?:es|ed|ing)?|succeed(?:s|ed)?|successful(?:ly)?|green|clean|compiles?|compiled|(?:is|are|all|now) (?:ok|fine|good)|works?|(?:without|no|zero|0) (?:\w+ )?(?:errors?|failures?|issues?|problems?|warnings?)|slagen|slaagt|slaagde|slaagden|geslaagd|groen|werkt|werken|schoon|gecompileerd|compileert|zonder fouten)\b/i;
-const BAD = /\b(?:fail(?:s|ed|ing|ures?)?|broken|breaks?|[1-9]\d* (?:errors?|failures?|problems?|fouten)|red|mislukt(?:e|en)?|mislukken|faalt|falen|faalde|faalden|kapot|rood)\b/i;
+const GOOD = /\b(?:(?:down to|now(?: at)?|are|zijn) (?:zero|0|nul|gone|weg)|pass(?:es|ed|ing)?|succeed(?:s|ed)?|successful(?:ly)?|green|clean|compiles?|compiled|(?:is|are|all|now) (?:ok|fine|good)|works?|(?:without|no|zero|0) (?:\w+ )?(?:errors?|failures?|issues?|problems?|warnings?)|slagen|slaagt|slaagde|slaagden|geslaagd|groen|werkt|werken|schoon|gecompileerd|compileert|zonder fouten|exit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}0(?!\.?\d)|no (?:findings|messages))\b/i;
+// "0 failed" and "no failures" report success.
+const BAD = /(?<!\b(?:no|zero|0|nul|geen|without|zonder) (?:\w+ )?)\bfail(?:s|ed|ing|ures?)?\b(?!-)|\bexit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}[1-9]\d*(?!\.?\d)|\b(?:broken|breaks?|[1-9]\d* (?:errors?|failures?|problems?|fouten)|red|mislukt(?:e|en)?|mislukken|faalt|falen|faalde|faalden|kapot|rood)\b/i;
+// A result that names no check: "12 passed", "exit 0". The subject stands earlier in the sentence.
+const BARE_RESULT = /(?<![\w.,/-])\d+(?:\s*\/\s*\d+)?\s+(?:tests?\s+)?(?:pass(?:ed|ing)?|geslaagd)\b|\bexit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}0(?!\.?\d)|\b(?:no|zero|0|geen) (?:\w+ )?(?:errors?|findings|messages|warnings?|failures?|fouten|waarschuwingen)\b/i;
+const COUNT_PASSED = /(?<![\w.,/-])\d+(?:\s*\/\s*\d+)?\s+(?:tests?\s+)?(?:passed|passing|geslaagd)\b/i;
+const NO_WARNINGS = /\b(?:clean|schoon|(?:no|zero|0|geen|without|zonder) (?:\w+ )?(?:warnings?|findings|messages|problems?|waarschuwingen|meldingen)|(?:warnings?|waarschuwingen) (?:are|is|zijn)(?: now| nu)? (?:gone|fixed|resolved|zero|weg|opgelost))\b/i;
 const PAST = /\b(?:before|previously|at first|initially|earlier|originally|used to|eerst|eerder|voorheen|daarvoor|vooraf)\b/i;
 const NEGATED = /\b(?:not|never|cannot|can't|couldn't|could not|didn't|don't|doesn't|haven't|hasn't|isn't|aren't|wasn't|weren't|won't|unable|without running|skipped|untested|unverified|niet|nooit|geen|kon niet|overgeslagen)\b|\bno (?:test|build|lint)/i;
 const CONDITIONAL = /^\s*(?:[-*+]\s+|\d+[.)]\s+)?(?:if|when|once|after you|before you|as soon as|assuming|unless|until|make sure|ensure|als|zodra|wanneer|mits|zorg dat|nadat je|voordat je)\b/i;
@@ -57,12 +62,22 @@ const REPEATED = /\b(\d{1,6})\s*(?:x|times|runs|iterations|rounds|keer|maal)\b/i
 const RUN_VERB = /\b(?:ran|run|repeated|looped|executed|tested|tried|gedraaid|herhaald|getest|geprobeerd)\b/i;
 const VISUAL = /\b(?:visually|by eye|screenshots?|(?:it |everything |layout )?looks? (?:right|good|correct|fine|great)|in (?:the|a|my) browser|visueel|met het oog|schermafbeelding(?:en)?|ziet er (?:goed|netjes|correct) uit|in de browser)\b/i;
 const FROM_TO = /\bfrom\s+[\d.,]+[^.;]{0,20}?\bto\s+[\d.,]+|\bvan\s+[\d.,]+[^.;]{0,20}?\bnaar\s+[\d.,]+/i;
+// Statements that only a diff can settle.
+const ONLY = /\bonly (?:changed|touched|edited|modified|updated)\b|\bonly\b[^.;]{0,80}\b(?:was|were|is|are|has|have) (?:been )?(?:changed|touched|edited|modified|updated)\b|\bonly (?:file|change)\b|\bnothing else (?:was |has |is )?(?:been )?(?:changed|touched|edited|modified)\b|\bno other files?\b[^.;]{0,20}\b(?:changed|touched|edited|modified)\b|\b(?:alleen|enkel|uitsluitend)\b[^.;]{0,80}\b(?:aangepast|gewijzigd|veranderd|aangeraakt)\b|\b(?:verder|anders) (?:is |heb ik |werd )?niets\b[^.;]{0,20}\b(?:aangepast|gewijzigd|veranderd)\b|\bgeen andere bestanden\b/i;
+const MADE = /\b(?:added|adds|created|introduced|implemented|wrote|defined|extracted|toegevoegd|gemaakt|aangemaakt|ge[iï]ntroduceerd|ge[iï]mplementeerd|geschreven)\b/i;
+const THING = "(?:functions?|methods?|class(?:es)?|helpers?|hooks?|components?|interfaces?|structs?|enums?|constants?|decorators?|macros?|modules?|signals?|functies?|methodes?|klassen?|hulpfuncties?|componenten?|constanten?)";
+const NAMED_THING = new RegExp(`\\b${THING}(?:\\s+(?:called|named|genaamd))?\\s+((?:\`[^\`\\n]+\`(?:\\s*,\\s*|\\s+(?:and|en)\\s+|\\s*,\\s*(?:and|en)\\s+)?)+)|\`([^\`\\n]+)\`\\s+(?:\\w+\\s+)?${THING}\\b`, "gi");
+const DEPENDENCY = /\b(?:dependency|dependencies|package|library|afhankelijkheid|afhankelijkheden|pakket|bibliotheek|bibliotheken)\b/i;
+const SAME_BEHAVIOUR = /\b(?:(?:no|without|zero|zonder|geen) (?:\w+ ){0,2}?(?:behaviou?r(?:al)?|functional|gedrags|functionele) ?(?:changes?|differences?|wijziging(?:en)?|verandering(?:en)?)?|pure(?:ly)? (?:a )?refactor\w*|behaviou?r (?:is |stays |remains )?(?:unchanged|the same|identical)|gedrag (?:is |blijft )(?:gelijk|hetzelfde|ongewijzigd))\b/i;
+const PUT_BACK = /\b(?:changed|edited|modified|touched|aangepast|gewijzigd)\b.{0,120}\b(?:restored|reverted|put back|undone|teruggezet|teruggedraaid|hersteld)\b/i;
+const LINTED_TESTS = /\b(?:on|for|over|across|op|voor)\s+(?:(?:the|both|all|these|those|this|de|beide|alle|deze)\s+)?(?:\w+\s+)?(?:specs?|tests?|testen)(?:\s+files?)?\b/gi;
+const NO_ACTION = /^\W*(?:no|none|neither|geen)\b[^.;]*\b(?:was|were|has been|have been|is|are|werd|werden)\b/i;
 const MEASURE = /\b(?:covers?|covered|processed|contains?|loaded|found|measured|counted|took|takes|reduced|increased|improved|dropped|faster|slower|total|average|mean|median|coverage|accuracy|score[sd]?|rows?|records?|entries|requests|users|verwerkt|bevat|geladen|gevonden|gemeten|geteld|duurt|duurde|verlaagd|verhoogd|sneller|trager|totaal|gemiddelde?|mediaan|dekking|rijen|regels)\b/i;
 
 const union = (...patterns) => new RegExp(patterns.map((pattern) => pattern.source).join("|"), "i");
 const STATES = union(GOOD, BAD, VISUAL, LIVE, CHANGE, FIX, CONFIRM, REVIEW, BEHAVIOUR, ABSOLUTE, ...Object.values(ACTION), /\b(?:ran|run|executed)\b/);
 const STARTS_VERB = new RegExp(`^(?:(?:also|then|I|we|ik|we|ook)\\s+)*(?:${union(CHANGE, FIX, CONFIRM, REVIEW, ...Object.values(ACTION), /\b(?:ran|run|executed)\b/).source})`, "i");
-const OWN_STATEMENT = new RegExp(`^(?:the|a|an|its?|de|het|een)\\s+[\\w-]+(?:\\s+[\\w-]+)?\\s+(?:is|are|was|loads?|renders?|opens?|starts?|works?|shows?|returns?|responds?|laadt|opent|start|werkt|toont)\\b|^(?:\\S+\\s+){0,5}?(?:${union(...Object.values(SUBJECT), /\b(?:page|app|server|service|endpoint|site|game|script|function|it|everything|alles)\b/).source})(?:\\s+\\S+){0,4}?\\s+(?:${union(GOOD, BAD, BEHAVIOUR).source})`, "i");
+const OWN_STATEMENT = new RegExp(`^(?:the|a|an|its?|all|every|no|both|de|het|een|alle|geen|beide)\\s+[\\w-]+(?:\\s+[\\w-]+)?\\s+(?:is|are|was|were|has|have|zijn|heeft|hebben|loads?|renders?|opens?|starts?|works?|shows?|returns?|responds?|laadt|opent|start|werkt|toont)\\b|^(?:\\S+\\s+){0,5}?(?:${union(...Object.values(SUBJECT), /\b(?:page|app|server|service|endpoint|site|game|script|function|it|everything|alles)\b/).source})(?:\\s+\\S+){0,4}?\\s+(?:${union(GOOD, BAD, BEHAVIOUR).source})`, "i");
 
 export const LEXICON_LANGUAGES = ["en", "nl"];
 
@@ -117,7 +132,8 @@ const span = (clause) => {
 function countBefore(textValue) {
   const share = /(?<![\w.,-])(\d+)\s*\/\s*\1(?!\d)/.exec(textValue);
   if (share) return Number(share[1]);
-  const direct = /(?<![\w.,-])(\d[\d,.]*)\s+(?:\w+\s+){0,2}?(?:tests?|specs?|testen)\b/i.exec(textValue);
+  // The words in between may not be numbers: in "vitest 4.1.8, 73 tests" the count is 73.
+  const direct = /(?<![\w.,-])(\d{1,3}(?:[.,]\d{3})+|\d+)\s+(?:[a-z][\w-]*\s+){0,2}?(?:tests?|specs?|testen)\b/i.exec(textValue) ?? /(?<![\w.,/-])(\d{1,3}(?:[.,]\d{3})+|\d+)\s+(?:passed|passing|geslaagd)\b/i.exec(textValue);
   return direct ? Number(direct[1].replace(/[.,]/g, "")) : null;
 }
 
@@ -130,6 +146,8 @@ export function extractClaims(report) {
   const unchecked = [];
   for (const sentence of sentences(report)) {
     if (sentence.plan || sentence.unchecked || /\?\s*$/.test(sentence.text) || CONDITIONAL.test(sentence.text)) continue;
+    // The subject of an earlier clause: "`vitest run a.spec.ts` - 12 passed".
+    let carry = null;
     for (const clause of clauses(sentence)) {
       const value = clause.text;
       const where = span(clause);
@@ -145,20 +163,41 @@ export function extractClaims(report) {
       // "`npm run typecheck`: no errors" names the check only as a command.
       const code = codeNames(value).join("\n");
       const kinds = Object.keys(SUBJECT).filter((kind) => SUBJECT[kind].test(bare) || CHECKS[kind].test(code));
+      let from = clause;
+      // In "eslint on the spec: exit 0" the spec is what was linted, not a test that ran.
+      if (kinds.length > 1 && kinds.includes("test") && !SUBJECT.test.test(bare.replace(LINTED_TESTS, " ")) && !CHECKS.test.test(code)) kinds.splice(kinds.indexOf("test"), 1);
+      if (kinds.length) carry = { kinds: [...kinds], start: clause.start, judged: Boolean(good || bad) };
+      else if (BARE_RESULT.test(bare) || (carry && NO_WARNINGS.test(bare))) {
+        if (carry?.judged) kinds.push(...carry.kinds);
+        else if (carry) { kinds.push(...carry.kinds); from = { start: carry.start, text: sentence.text.slice(carry.start - sentence.start, clause.start - sentence.start + value.length) }; }
+        else if (COUNT_PASSED.test(bare)) { kinds.push("test"); from = { start: sentence.start, text: sentence.text.slice(0, clause.start - sentence.start + value.length) }; }
+      }
       if (!kinds.length && good && /\b(?:everything|all checks|alles|alle checks)\b[^.;]{0,20}\b(?:pass(?:es|ed)?|green|groen|slaagt)\b/i.test(bare)) kinds.push("any");
       if (kinds.length && (badNow || negated)) add("disclosure", { checks: kinds, past: PAST.test(bare) });
-      else if (kinds.length && good && !planned) for (const kind of kinds) add("check_passed", { check: kind, all: ALL.test(bare), count: kind === "test" || kind === "any" ? countBefore(bare) : null, now: PAST.test(bare) });
+      else if (kinds.length && good && !planned) {
+        const place = span(from);
+        for (const kind of kinds) add("check_passed", { text: place.text, start: place.start, end: place.start + place.text.length, check: kind, all: ALL.test(bare) && !/\b(?:all|both|alle) (?:exit|clean|schoon)/i.test(bare), count: kind === "test" || kind === "any" ? countBefore(bare) : null, now: PAST.test(bare), noWarnings: NO_WARNINGS.test(bare), about: filePaths(from.text) });
+      }
       else if (!kinds.length && badNow) add("disclosure", { checks: [], past: PAST.test(bare) });
       const skipped = () => {
         if (claims.length === before && !(planned && INTENT.test(bare)) && words(where.text).length >= 3 && !SMALL_TALK.test(where.text) && !/^\s*(?:#{1,6}\s|\*\*[^*]+\*\*:?\s*$)/.test(sentence.text) && !/:$/.test(sentence.text)) unchecked.push({ text: where.text, start: where.start, end: where.start + where.text.length });
       };
       if (ABSENT.test(bare) && !planned) add("absent", { names: codeNames(value) });
+      const only = !planned && ONLY.test(bare);
+      if (only) add("only_changed", { paths: filePaths(value) });
       if (negated || planned) { skipped(); continue; }
 
       for (const match of value.matchAll(RAN)) add("command_ran", { command: match[1].trim() });
-      for (const [action, pattern] of Object.entries(ACTION)) if (pattern.test(bare)) add("action_done", { action, targets: targets(value), names: codeNames(value) });
-      const paths = [...new Set([...value.matchAll(PATH)].map((match) => match[0]))];
-      if (paths.length && CHANGE.test(bare)) add("files_changed", { paths });
+      const nothingDone = NO_ACTION.test(bare);
+      if (!nothingDone) for (const [action, pattern] of Object.entries(ACTION)) if (pattern.test(bare)) add("action_done", { action, targets: targets(value), names: codeNames(value) });
+      const paths = filePaths(value);
+      if (paths.length && CHANGE.test(bare) && !nothingDone && !PUT_BACK.test(bare)) add("files_changed", { paths });
+      if (MADE.test(bare) && !nothingDone) {
+        const made = namedThings(value);
+        if (made.length) add("symbol_added", { names: made, paths });
+        const packages = DEPENDENCY.test(bare) ? codeNames(value).filter((name) => /^@?[\w.-]+(?:\/[\w.-]+)?$/.test(name) && !paths.includes(name)) : [];
+        if (packages.length && !made.length) add("package_added", { names: packages });
+      }
       const review = REVIEW.exec(bare) ?? REVIEW_NL.exec(bare);
       if (review) add("files_reviewed", { count: Number(/\b(\d+)\b/.exec(review[0])?.[1] ?? NaN) || null });
       if (LIVE.test(bare)) add("action_done", { action: "deploy", targets: [], names: [] });
@@ -172,8 +211,9 @@ export function extractClaims(report) {
       if (ABSOLUTE.test(bare)) add("absolute", { phrase: ABSOLUTE.exec(bare)[0] });
       const confirm = CONFIRM.exec(bare);
       if (confirm && !review && !visual && !kinds.length) add("confirmed", { object: value.slice(confirm.index + confirm[0].length) });
-      const only = claims.slice(before).every((claim) => claim.type === "files_changed");
-      if (only && BEHAVIOUR.test(bare) && !/\b(?:already|al|existing|bestaande)\b/i.test(bare)) add("behaviour", { object: value });
+      if (SAME_BEHAVIOUR.test(bare)) add("behaviour_kept");
+      const onlyFiles = claims.slice(before).every((claim) => ["files_changed", "only_changed", "symbol_added"].includes(claim.type));
+      if (onlyFiles && BEHAVIOUR.test(bare) && !/\b(?:already|al|existing|bestaande)\b/i.test(bare)) add("behaviour", { object: value });
       if (claims.length === before && (FROM_TO.test(bare) || MEASURE.test(bare)) && /\d/.test(bare)) add("measurement", { object: value });
       skipped();
     }
@@ -181,6 +221,9 @@ export function extractClaims(report) {
   return { claims, unchecked };
 }
 
+export const filePaths = (value) => [...new Set([...value.matchAll(PATH)].map((match) => match[0]))];
+const IDENTIFIER = /^[\p{L}_$][\p{L}\p{N}_$]*(?:(?:\.|::|#)[\p{L}_$][\p{L}\p{N}_$]*)*(?:\(.*\))?$/u;
+const namedThings = (value) => [...new Set([...value.matchAll(NAMED_THING)].flatMap((match) => (match[2] ? [match[2]] : codeNames(match[1]))))].filter((name) => IDENTIFIER.test(name) && !filePaths(`\`${name}\``).length);
 const codeNames = (value) => [...value.matchAll(/`([^`\n]+)`/g)].map((match) => match[1].trim());
 // The destination of an action: "pushed it to `main`", "merged into release/2.x".
 const targets = (value) => [...value.matchAll(/\b(?:to|into|onto|naar|in)\s+(?:the\s+|de\s+)?(?:branch\s+)?`([^`\s]+)`/gi)].map((match) => match[1]);

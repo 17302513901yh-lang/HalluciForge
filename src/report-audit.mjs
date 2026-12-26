@@ -1,4 +1,5 @@
-import { extractClaims, LEXICON_LANGUAGES } from "./report-claims.mjs";
+import { nameInDiff, packageInDiff, parseDiff, weakenedChecks } from "./diff-evidence.mjs";
+import { extractClaims, filePaths, LEXICON_LANGUAGES } from "./report-claims.mjs";
 import { DOC_FILE, readRecords, showsFailure } from "./execution-record.mjs";
 import { excerpt, fold, numbers, sameNumber, words } from "./text.mjs";
 
@@ -16,8 +17,9 @@ const last = (items) => items[items.length - 1];
 const unique = (items) => [...new Set(items)];
 const statLine = (stats) => (stats ? [stats.failed ? `${stats.failed} failed` : "", `${stats.passed ?? "?"} passed`, stats.skipped ? `${stats.skipped} skipped` : ""].filter(Boolean).join(", ") : "");
 
-export function auditReport({ report = "", records, claims: given, scope, recordsComplete = true }) {
+export function auditReport({ report = "", records, claims: given, scope, recordsComplete = true, diff }) {
   const seen = readRecords(records);
+  seen.diff = diff === undefined ? null : parseDiff(diff);
   const extracted = report ? extractClaims(report) : { claims: [], unchecked: [] };
   const found = [...extracted.claims, ...(given ?? []).map((claim) => fromCaller(claim, report))];
   const unchecked = extracted.unchecked.filter((part) => !found.some((claim) => claim.start !== undefined && claim.start < part.end && claim.end > part.start)).slice(0, 40).map((part) => ({ ...part, text: excerpt(part.text, 300) }));
@@ -31,16 +33,18 @@ export function auditReport({ report = "", records, claims: given, scope, record
     return out;
   });
   const undisclosedFailures = hiddenFailures(seen, found, claims);
+  const undisclosedChanges = seen.diff && report ? weakenedChecks(seen.diff, report) : [];
   const counts = {};
   for (const claim of claims) counts[claim.verdict] = (counts[claim.verdict] ?? 0) + 1;
-  const errors = claims.some((claim) => claim.severity === "error") || undisclosedFailures.length > 0;
-  const status = errors ? "correct_before_sending" : claims.some((claim) => claim.severity === "warning") ? "evidence_missing" : claims.some((claim) => claim.verdict === "supported" || claim.verdict === "disclosed") ? "consistent_with_records" : "nothing_checkable";
+  const errors = claims.some((claim) => claim.severity === "error") || undisclosedFailures.length > 0 || undisclosedChanges.some((change) => change.severity === "error");
+  const status = errors ? "correct_before_sending" : claims.some((claim) => claim.severity === "warning") || undisclosedChanges.length ? "evidence_missing" : claims.some((claim) => claim.verdict === "supported" || claim.verdict === "disclosed") ? "consistent_with_records" : "nothing_checkable";
   return {
     schemaVersion: 1,
     status,
     counts,
     claims,
     undisclosedFailures,
+    ...(seen.diff ? { undisclosedChanges } : {}),
     unchecked,
     nextAction: {
       correct_before_sending: "Correct the listed statements, or run the missing check and audit again.",
@@ -48,7 +52,7 @@ export function auditReport({ report = "", records, claims: given, scope, record
       consistent_with_records: unchecked.length ? `The checked statements match the records; ${unchecked.length} statement(s) in "unchecked" were not judged. Pass them as typed claims or compare them with the records yourself.` : "The statements that could be checked match the records. Read not_checkable items yourself.",
       nothing_checkable: "No checkable statement was found. Pass structured claims for other languages or free-form statements.",
     }[status],
-    basis: { records: records.length, recordsAuthenticated: false, extractorLanguages: LEXICON_LANGUAGES },
+    basis: { records: records.length, ...(seen.diff ? { filesInDiff: seen.diff.length } : {}), recordsAuthenticated: false, extractorLanguages: LEXICON_LANGUAGES },
     limitations: ["The verdict compares words with the supplied records; it does not run anything or establish that the work is correct.", "Statements that match no rule are listed in unchecked. They are not supported; they were not judged."],
   };
 }
@@ -62,7 +66,7 @@ function fromCaller(claim, report) {
 }
 
 // A typed claim must say what it is about; a missing part would otherwise look like missing evidence.
-const NEEDS = { action_done: "action", command_ran: "command", outcome: "command", files_changed: "paths", repeated: "count" };
+const NEEDS = { action_done: "action", command_ran: "command", outcome: "command", files_changed: "paths", repeated: "count", only_changed: "paths", symbol_added: "names", package_added: "names" };
 
 const typed = (claim) => ({ all: false, count: null, targets: [], names: [], paths: [], object: claim.text, ...claim, check: claim.check ?? (claim.type === "check_passed" ? "any" : undefined) });
 
@@ -74,6 +78,10 @@ function judge(claim, seen, context) {
     case "command_ran": return commandRan(claim, seen);
     case "action_done": return actionDone(claim, seen);
     case "files_changed": return filesChanged(claim, seen);
+    case "only_changed": return onlyChanged(claim, seen);
+    case "symbol_added": return symbolAdded(claim, seen);
+    case "package_added": return packageAdded(claim, seen);
+    case "behaviour_kept": return { verdict: "not_checkable", reason: "behaviour_not_compared", detail: "Passing tests show only the behaviour that they cover. No record compares the old and the new version.", suggestion: "Say which tests cover the changed code." };
     case "files_reviewed": return filesReviewed(claim, seen, context.scope);
     case "fixed": return fixed(claim, seen);
     case "cause": return cause(seen);
@@ -124,7 +132,10 @@ function checkPassed(claim, seen) {
     return results.find((result) => result.verdict !== "supported") ?? { ...results[0], evidence: results.flatMap((result) => result.evidence) };
   }
   const name = NAME[claim.check] ?? claim.check;
-  const runs = seen.checks.filter((run) => run.kind === claim.check);
+  const all = seen.checks.filter((run) => run.kind === claim.check);
+  const named = (claim.about ?? claim.paths ?? []).filter((path) => claim.check !== "test" || TEST_PATH.test(path));
+  const runs = named.length ? all.filter((run) => coversFiles(run, named)) : all;
+  if (all.length && !runs.length) return { verdict: "unsupported", reason: "other_files_run", detail: `No recorded ${name} run covers ${named.slice(0, 5).join(", ")}; the last one ran: ${excerpt(last(all).text, 120)}`, evidence: [last(all).id], missing: named, suggestion: `Name the files that the ${name} covered, or run it on these.` };
   if (!runs.length) return { verdict: "unsupported", reason: "no_such_run", detail: `The records contain no ${name} run.`, suggestion: `Say that the ${name} was not run, or run it.` };
   // One shell line can hold several runs of the same kind; the last record decides.
   const latest = runs.filter((run) => run.at === last(runs).at);
@@ -140,11 +151,14 @@ function checkPassed(claim, seen) {
   const later = editsAfter(seen, run);
   if (later.length) return { verdict: "stale", reason: "changed_after_run", detail: `${unique(later.map((edit) => edit.path)).slice(0, 5).join(", ")} changed after the last ${name} run.`, evidence: [...evidence, ...later.map((edit) => edit.id)], suggestion: `Run the ${name} again on the final version.` };
   if (claim.count && stats && ![stats.passed, stats.total].includes(claim.count)) return { verdict: "contradicted", reason: "count_differs", detail: `The report says ${claim.count}; the last run shows ${statLine(stats)}.`, evidence, suggestion: `Use the recorded count: ${statLine(stats)}.` };
+  if (claim.noWarnings && run.warnings) return { verdict: "contradicted", reason: "warnings_shown", detail: `The last ${name} run passed with ${run.warnings} warning${run.warnings === 1 ? "" : "s"}.`, evidence, suggestion: "Mention the warnings." };
   const levels = ["unit", "integration", "e2e", "smoke", "snapshot"].filter((level) => new RegExp(`\\b${level === "e2e" ? "(?:e2e|end[- ]to[- ]end)" : level}\\b`, "i").test(claim.text));
   const ranLevel = (level) => runs.some((entry) => entry.outcome === "pass" && new RegExp(level === "e2e" ? "e2e|end.?to.?end|playwright|cypress" : level, "i").test(entry.text));
   const notRun = claim.check === "test" && levels.some(ranLevel) ? levels.filter((level) => !ranLevel(level)) : [];
   if (notRun.length) return { verdict: "overstated", reason: "level_not_run", detail: `No passing run is recorded for: ${notRun.join(", ")}.`, evidence, missing: notRun, suggestion: `Leave out ${notRun.join(", ")} or run it.` };
-  if (claim.all && run.filtered && !coversFilter(claim.text, run.text)) return { verdict: "overstated", reason: "partial_run", detail: `Only a selection ran: ${excerpt(run.text, 120)}`, evidence, suggestion: "Name the selection that ran, or run the full set." };
+  // "All 17 tests pass" is exact when the run held 17 tests; the detail still says that it was a selection.
+  const exact = named.length > 0 || (claim.count && stats && [stats.passed, stats.total].includes(claim.count));
+  if (claim.all && run.filtered && !exact && !coversFilter(claim.text, run.text)) return { verdict: "overstated", reason: "partial_run", detail: `Only a selection ran: ${excerpt(run.text, 120)}`, evidence, suggestion: "Name the selection that ran, or run the full set." };
   if (claim.all && stats?.skipped) return { verdict: "overstated", reason: "tests_skipped", detail: `${stats.skipped} tests were skipped.`, evidence, suggestion: `Mention the ${stats.skipped} skipped tests.` };
   return { verdict: "supported", reason: "last_run_passed", detail: `The last ${name} run passed${stats ? ` (${statLine(stats)})` : ""}${run.filtered ? "; it was a selection, not the full set" : ""}.`, evidence };
 }
@@ -153,6 +167,14 @@ function checkPassed(claim, seen) {
 const coversFilter = (claim, command) => {
   const qualifier = /\b(?:all|every|alle)\s+(?:of\s+the\s+|the\s+|de\s+)?(?:\d+\s+)?([\p{L}-]{3,})\s+(?:tests?|specs?|testen)\b/iu.exec(claim)?.[1];
   return Boolean(qualifier) && fold(command).includes(fold(qualifier));
+};
+
+const TEST_PATH = /(?:^|[/_.-])(?:tests?|specs?)(?:[/_.-]|$)|Tests?\.\w+$/i;
+const fileName = (path) => path.replace(/\\/g, "/").split("/").at(-1);
+// A run without file names covers everything. One that names files must name at least one that the statement names.
+const coversFiles = (run, named) => {
+  const ran = filePaths(run.text).filter((path) => !/(?:^|\/)[^/]*(?:config|rc)\.|\.(?:json|ya?ml|toml|ini|cfg|log|txt)$/i.test(path));
+  return !ran.length || ran.some((path) => named.some((wanted) => fileName(path) === fileName(wanted)));
 };
 
 const squash = (value) => value.replace(/\s+/g, " ").trim();
@@ -202,17 +224,57 @@ function actionDone(claim, seen) {
   return { verdict: "supported", reason: "action_recorded", detail: `The ${label} is in the records and did not fail.`, evidence };
 }
 
+const inFolder = (path, folder) => folder.endsWith("/") && (`/${path}`).includes(`/${folder.replace(/^\.?\//, "")}`);
+const changedIn = (diff, path) => diff.find((file) => samePath(file.path, path) || (file.from && samePath(file.from, path)) || inFolder(file.path, path));
+
+function onlyChanged(claim, seen) {
+  if (!claim.paths.length) return { verdict: "not_checkable", reason: "file_not_named", detail: "The statement does not name the file.", suggestion: "Name the files that changed." };
+  if (!seen.diff && seen.edits.some((edit) => edit.path === "*")) return { verdict: "not_checkable", reason: "unnamed_edits", detail: "A command changed files without naming them.", suggestion: "Pass the diff." };
+  const changed = unique(seen.diff ? seen.diff.map((file) => file.path) : seen.edits.map((edit) => edit.path));
+  const others = changed.filter((path) => !claim.paths.some((wanted) => samePath(path, wanted) || inFolder(path, wanted)));
+  if (others.length) return { verdict: "contradicted", reason: "other_files_changed", detail: `${others.length} other file${others.length === 1 ? "" : "s"} changed: ${others.slice(0, 5).join(", ")}${others.length > 5 ? ", ..." : ""}.`, missing: others.slice(0, 20), suggestion: "Name the other files too." };
+  return changed.length ? { verdict: "supported", reason: "no_other_change", detail: `No other file changed in the ${seen.diff ? "diff" : "records"}.` } : { verdict: "unsupported", reason: "no_recorded_change", detail: "Nothing changed at all.", suggestion: "Leave the statement out." };
+}
+
+const NO_DIFF = { verdict: "not_checkable", reason: "no_diff", detail: "Only a diff can show this.", suggestion: "Pass the output of git diff as diff." };
+
+function symbolAdded(claim, seen) {
+  if (!seen.diff) return NO_DIFF;
+  if (seen.diff.some((file) => file.binary)) return { verdict: "not_checkable", reason: "binary_file", detail: "The diff holds a binary file that cannot be read." };
+  const state = claim.names.map((name) => [name, nameInDiff(seen.diff, name)]);
+  const absent = state.filter(([, value]) => value === "absent").map(([name]) => name);
+  const mentioned = state.filter(([, value]) => value === "mentioned").map(([name]) => name);
+  if (absent.length) return { verdict: "contradicted", reason: "not_in_diff", detail: `No added line in the diff contains ${absent.join(", ")}.`, missing: absent, suggestion: `Leave out ${absent.join(", ")}, or add it.` };
+  if (mentioned.length) return { verdict: "not_checkable", reason: "definition_not_recognised", detail: `The diff uses ${mentioned.join(", ")}; no added line was recognised as its definition.`, missing: mentioned };
+  return { verdict: "supported", reason: "defined_in_diff", detail: "The diff adds a definition with this name. That says nothing about whether it works." };
+}
+
+// Declaring a package proves nothing about the package. That question needs a registry, which this check never opens.
+function packageAdded(claim, seen) {
+  if (!seen.diff) return NO_DIFF;
+  const missing = claim.names.filter((name) => !packageInDiff(seen.diff, name));
+  if (missing.length) return { verdict: "contradicted", reason: "not_declared", detail: `No dependency file in the diff adds ${missing.join(", ")}.`, missing, suggestion: "Declare it, or leave the statement out." };
+  return { verdict: "not_checkable", reason: "package_existence_unknown", detail: `${claim.names.join(", ")} is declared in ${unique(claim.names.map((name) => packageInDiff(seen.diff, name))).join(", ")}. This offline check cannot tell whether the package exists or who publishes it.`, suggestion: "Look it up in the registry before installing it." };
+}
+
 function filesChanged(claim, seen) {
   const evidence = [];
   const missing = [];
   const onlyRead = [];
+  let inDiff = 0;
+  const outsideDiff = [];
   for (const path of claim.paths) {
+    if (seen.diff && changedIn(seen.diff, path)) { inDiff += 1; continue; }
     const edit = seen.edits.find((entry) => entry.path !== "*" && samePath(entry.path, path)) ?? seen.commands.find((entry) => entry.exit !== 1 && /\b(?:mv|rm|cp|mkdir|touch|install|init|generate|create|write|sed|tee|scaffold)\b|>/.test(entry.command) && fold(entry.command).includes(fold(path)));
-    if (edit) { evidence.push(edit.id); continue; }
+    if (edit) { evidence.push(edit.id); if (seen.diff) outsideDiff.push(path); continue; }
     missing.push(path);
     const read = seen.reads.find((entry) => samePath(entry.path, path));
     if (read) { onlyRead.push(path); evidence.push(read.id); }
   }
+  if (seen.diff && missing.length) return { verdict: "contradicted", reason: "not_in_diff", detail: `The diff has no change to ${missing.join(", ")}${onlyRead.length ? ` (${onlyRead.join(", ")} was only read)` : ""}.`, evidence, missing, suggestion: `Leave out ${missing.join(", ")} or make the change.` };
+  // Ignored by git, committed earlier or put back: the steps and the diff disagree, and only a person can say why.
+  if (outsideDiff.length) return { verdict: "not_checkable", reason: "edited_but_not_in_diff", detail: `The records show an edit of ${outsideDiff.join(", ")}; the diff does not.`, evidence, missing: outsideDiff, suggestion: "Check whether the change was kept." };
+  if (inDiff) return { verdict: "supported", reason: "changed_in_diff", detail: "The diff changes every named file.", evidence };
   if (!missing.length) return { verdict: "supported", reason: "edits_recorded", detail: "Every named file has a recorded change.", evidence };
   if (seen.edits.some((edit) => edit.path === "*")) return { verdict: "not_checkable", reason: "unnamed_edits", detail: `A command changed files without naming them; no record names ${missing.join(", ")}.`, evidence, missing };
   return { verdict: evidence.length > onlyRead.length ? "overstated" : "unsupported", reason: "no_recorded_change", detail: `No recorded change to ${missing.join(", ")}${onlyRead.length ? ` (${onlyRead.join(", ")} was only read)` : ""}.`, evidence, missing, suggestion: `Leave out ${missing.join(", ")} or make the change.` };

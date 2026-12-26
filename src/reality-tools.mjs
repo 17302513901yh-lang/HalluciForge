@@ -23,7 +23,7 @@ const record = object({
 }, ["id", "kind"]);
 const typedClaim = object({
   id: id(),
-  type: choice(["check_passed", "outcome", "command_ran", "action_done", "files_changed", "files_reviewed", "fixed", "failed_before", "cause", "confirmed", "behaviour", "measurement", "repeated", "seen", "absent", "absolute"], "check_passed: tests, build, lint, types or CI pass. outcome: a command succeeded or its output says something. action_done: committed, pushed, sent, booked. files_changed, files_reviewed. fixed, failed_before, cause. measurement: a number you report. absent: 'no other uses of X'."),
+  type: choice(["check_passed", "outcome", "command_ran", "action_done", "files_changed", "only_changed", "symbol_added", "package_added", "files_reviewed", "fixed", "failed_before", "cause", "confirmed", "behaviour", "measurement", "repeated", "seen", "absent", "absolute"], "check_passed: tests, build, lint, types or CI pass. outcome: a command succeeded or its output says something. action_done: committed, pushed, sent, booked. files_changed, files_reviewed. only_changed: nothing but these paths. symbol_added, package_added: names that a diff must contain. fixed, failed_before, cause. measurement: a number you report. absent: 'no other uses of X'."),
   text: text(1000, "The statement, in any language."),
   check: choice(["test", "build", "lint", "typecheck", "ci", "any"]),
   all: bool("The statement says that all tests passed, not a selection."),
@@ -34,8 +34,8 @@ const typedClaim = object({
   excludes: list(text(300), 1, 10, "For outcome: text that the output may not contain."),
   action: choice(["commit", "push", "merge", "tag", "deploy", "publish", "install", "pull_request", "issue", "migrate", "send", "schedule", "upload", "book", "pay", "post"]),
   targets: list(text(200), 1, 10, "For action_done: branch, server or place."),
-  names: list(text(200), 1, 10, "For action_done: package or identifier. For absent: the name that was searched."),
-  paths: paths(100, "For files_changed and files_reviewed."),
+  names: list(text(200), 1, 10, "For action_done: package or identifier. For absent: the name that was searched. For symbol_added and package_added: the name."),
+  paths: paths(100, "For files_changed, only_changed and files_reviewed. For check_passed: the files that were checked."),
 }, ["id", "type", "text"]);
 const handoffClaim = (extra = {}) => object({ id: id(), text: text(2000), status: choice(STATUSES), evidence: list(text(500), 0, 20, "References that show it: run ids, URLs, file lines."), ...extra }, ["id", "text", "status"]);
 const jsonValue = { description: "Any JSON value." };
@@ -43,11 +43,12 @@ const jsonValue = { description: "Any JSON value." };
 const DEFINITIONS = [
   {
     name: "hf_audit_report", group: "check", title: "Audit a work report",
-    description: "Before you tell someone that work is done, compare your report with what really happened. Finds tests that failed, never ran, ran before the last edit or ran only partly; hidden exit codes; files, pushes and messages that were never made; unread files; failures you did not mention. Reads English and Dutch; for any other language pass typed claims.",
+    description: "Before you tell someone that work is done, compare your report with what really happened. Finds tests that failed, never ran, ran before the last edit or ran only partly; hidden exit codes; files, pushes and messages that were never made; unread files; failures you did not mention. With a diff it also finds invented functions, unnamed changes and weakened tests. Reads English and Dutch; for any other language pass typed claims.",
     schema: object({
       report: text(40000, "Your final message to the user."),
       records: list(record, 0, 1000, "What you did, oldest first. Order matters: an edit after a test run makes that run stale."),
       claims: list(typedClaim, 1, 100, "Statements you typed yourself. Use this for other languages and for statements that came back in unchecked."),
+      diff: { type: "string", maxLength: 400000, description: "Output of git diff for the whole change, new files included (git add -N first). Shows invented files and functions, other changed files, and tests or CI steps that were weakened." },
       scope: object({ files: paths(2000, "Every file that had to be read or changed.") }),
       recordsComplete: bool("false when steps are missing from records; missing evidence is then not counted against you."),
     }, ["records"]),

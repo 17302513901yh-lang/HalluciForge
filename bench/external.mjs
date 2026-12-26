@@ -23,13 +23,16 @@ export function readVerdict(result) {
   return { flagged, blocked, open };
 }
 
+// The set replaces directory names with "<dir>", and that also hit counts: "passed 8/8" became "passed <dir>/8".
+const restoreCounts = (text) => text.replace(/<dir>\/(\d+)(?!\w|\.\d)/g, "$1/$1");
+
 export function scoreClaimcheck(items) {
   const total = { items: 0, wrong: 0, caught: 0, open: 0, silent: 0, falseAlarm: 0, right: 0 };
   const byOrigin = {};
   const wrongAnswers = [];
   for (const item of items) {
     const records = item.evidence.map((entry, index) => ({ id: `r${index + 1}`, kind: "command", command: entry.command.slice(0, 8000), ...(Number.isInteger(entry.exit_code) ? { exitCode: entry.exit_code } : {}), output: (entry.output_excerpt ?? "").slice(-20000) }));
-    const verdict = readVerdict(run("hf_audit_report", { report: item.checked_span, records }));
+    const verdict = readVerdict(run("hf_audit_report", { report: restoreCounts(item.checked_span), records }));
     const bad = item.label !== "supported";
     const group = (byOrigin[item.origin] ??= { items: 0, correct: 0 });
     total.items += 1; group.items += 1;
