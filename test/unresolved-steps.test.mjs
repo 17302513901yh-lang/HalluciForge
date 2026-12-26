@@ -6,7 +6,7 @@ const command = (id, line, exitCode, output = "") => ({ id, kind: "command", com
 const steps = (report, records) => (run("hf_audit_report", { report, records }).unresolvedSteps ?? []).map((entry) => entry.evidence[0]);
 
 test("a failed step that the report does not mention is listed, whatever the words", () => {
-  const records = [command("k", "kubectl rollout undo deploy/web", 1, "error: no rollout history found")];
+  const records = [command("k", "restic restore latest", 1, "Fatal: wrong password")];
   for (const report of ["We are back on the old version.", "All good, enjoy your evening!", "Tout est r\u00e9tabli."]) assert.deepEqual(steps(report, records), ["k"], report);
   assert.equal(run("hf_audit_report", { report: "We are back on the old version.", records }).status, "evidence_missing");
 });
