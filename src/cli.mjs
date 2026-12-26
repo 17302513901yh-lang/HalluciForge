@@ -7,13 +7,18 @@ import { createServer, handleLine } from "./mcp.mjs";
 import { FORMATS } from "./tool-formats.mjs";
 import { PROFILES, selectTools } from "./tools.mjs";
 
-const HELP = `halluciforge tools | mcp | audit | scan | misses | mine | replay | hook | <tool-name>
+const HELP = `halluciforge tools | mcp | audit | scan | names | measure | misses | mine | replay | hook | <tool-name>
 Pass JSON arguments via stdin.
 
   halluciforge mcp [--tools ${Object.keys(PROFILES).join("|")}]      start the MCP server (stdio)
   halluciforge tools [--tools ...] [--format ${Object.keys(FORMATS).join("|")}]
   halluciforge audit <transcript> [--report file] [--diff file] [--format auto|claude-code|anthropic|openai|records] [--json]
   halluciforge scan <folder> [--json]                 find imports that nothing declares
+  halluciforge names <api-file> <name...> [--in file.gd,...] [--ledger file] [--json]
+                                                      check names against a list of real ones: Godot's extension_api.json,
+                                                      an MCP tool list, OpenAPI, package.json, a lock file or plain lines
+  halluciforge measure --before a.json,b.json --after c.json,d.json --metrics frame_ms.p50:lower[,...] [--claim better|same] [--percent 20]
+                                                      is it really faster? Reads numbers from the reports of repeated runs
   halluciforge misses <transcript> [--ledger file] [--session id] [--model name]
                                                       list names in a session that turned out not to exist
   halluciforge mine <misses.jsonl> [--existing file]  rank collected misses
@@ -21,7 +26,7 @@ Pass JSON arguments via stdin.
   halluciforge hook claude-code                       Stop hook, reads the hook JSON from stdin
   halluciforge <tool-name> < arguments.json           run one tool
 
-audit and scan exit with 1 when they find a problem and 2 when they cannot run.`;
+audit, scan, names and measure exit with 1 when they find a problem and 2 when they cannot run.`;
 
 const LIMIT = 16_000_000;
 const [mode, ...rest] = process.argv.slice(2);
@@ -95,6 +100,36 @@ async function main() {
     if (result.problems.length) process.exitCode = 1;
     return;
   }
+  if (mode === "names") {
+    const { _: [file, ...names], in: scripts, ledger, json } = options(rest, { in: "value", ledger: "value", json: "flag" });
+    if (!file) throw new Error("names needs a file with real names");
+    const { readApi, checkNames, namesInScript } = await import("./api-names.mjs");
+    const { gunzipSync } = await import("node:zlib");
+    const raw = readFileSync(file);
+    const api = readApi((file.endsWith(".gz") ? gunzipSync(raw, { maxOutputLength: 400_000_000 }) : raw).toString("utf8"));
+    const uses = (scripts?.split(",") ?? []).flatMap((path) => namesInScript(readFileSync(path, "utf8"), api).map((use) => ({ ...use, file: path })));
+    if (scripts && !uses.length && !names.length) { console.log("No names with a known owner in these files."); return; }
+    const result = checkNames(api, [...names, ...uses.map((use) => use.name)]);
+    const wrong = result.results.filter((entry) => ["missing", "different_case"].includes(entry.verdict)).map((entry) => { const places = uses.filter((use) => use.name === entry.name); return { ...entry, places: places.map((use) => ({ file: use.file, line: use.line })), certain: names.includes(entry.name) || places.some((use) => use.sure) }; });
+    if (ledger && result.misses.length) appendFileSync(ledger, result.misses.map(({ kind, name }) => JSON.stringify({ kind, name })).join("\n") + "\n");
+    if (json) write({ format: result.format, checked: result.checked, missing: wrong });
+    else console.log([...wrong.map((entry) => `${(entry.certain ? "MISSING" : "POSSIBLY").padEnd(12)}${entry.name}${entry.places[0] ? `  ${entry.places[0].file}:${entry.places[0].line}` : ""}${entry.elsewhere ? `\n            Exists as ${entry.elsewhere.join(", ")}.` : entry.suggestions?.length ? `\n            Did you mean ${entry.suggestions.map((item) => item.name ?? item).join(", ")}?` : ""}${entry.certain ? "" : "\n            Not in the declared type. A subclass or an attached script can add it."}`), `${result.checked} names, ${wrong.length} not in the list.`].join("\n"));
+    if (wrong.some((entry) => entry.certain)) process.exitCode = 1;
+    return;
+  }
+  if (mode === "measure") {
+    const { before, after, metrics, claim, percent, json } = options(rest, { before: "value", after: "value", metrics: "value", claim: "value", percent: "value", json: "flag" });
+    if (!before || !after || !metrics) throw new Error("measure needs --before, --after and --metrics");
+    const load = (files) => files.split(",").map((file) => [file, JSON.parse(readFileSync(file, "utf8"))]);
+    const [old, fresh] = [load(before), load(after)];
+    const pick = (reports, path) => reports.flatMap(([file, report]) => { const found = path.split(".").reduce((node, key) => node?.[key], report); const values = Array.isArray(found) ? found : [found]; if (!values.length || values.some((entry) => typeof entry !== "number" || !Number.isFinite(entry))) throw new Error(`${file} has no number at "${path}"`); return values; });
+    const wanted = metrics.split(",").map((entry) => { const [path, better = "lower"] = entry.split(":"); return { id: path.replace(/[^\w.:-]/g, "-"), unit: "as reported", better, before: pick(old, path), after: pick(fresh, path) }; });
+    const result = run("hf_measure_check", { metrics: wanted, claims: claim ? [{ id: "claim", metric: wanted[0].id, says: claim, ...(percent ? { percent: Number(percent) } : {}) }] : [] });
+    if (json) write(result);
+    else console.log([...result.metrics.map((entry) => { const [unit, change] = Object.entries(entry.change)[0]; const range = entry.change.interval95; const mark = unit === "percent" ? "%" : ""; return `${entry.state.replaceAll("_", " ").toUpperCase().padEnd(21)}${entry.id}: ${entry.before} -> ${entry.after} (${change > 0 ? "+" : ""}${change}${mark}${range ? `, 95% between ${range[0]}${mark} and ${range[1]}${mark}` : ""})${(entry.warnings ?? []).map((text) => `\n                     ${text}`).join("")}`; }), ...result.claims.map((entry) => `CLAIM ${entry.verdict}: ${entry.detail}`), result.nextAction].join("\n"));
+    if (result.worse.length || result.claims.some((entry) => !["supported", "not_checkable"].includes(entry.verdict))) process.exitCode = 1;
+    return;
+  }
   if (mode === "misses") {
     const { _: [file], ledger, session: label, model: named, format } = options(rest, { ledger: "value", session: "value", model: "value", format: "value" });
     if (!file) throw new Error("misses needs a transcript file, or - for stdin");
@@ -162,5 +197,5 @@ const printScan = (result) => [
 
 try { await main(); } catch (error) {
   console.error(error.message);
-  process.exitCode = ["audit", "scan", "misses", "replay"].includes(mode) ? 2 : 1;
+  process.exitCode = ["audit", "scan", "names", "measure", "misses", "replay"].includes(mode) ? 2 : 1;
 }

@@ -41,6 +41,7 @@
   "files": [
     "src/agent-catalog.mjs",
     "src/agent-tools.mjs",
+    "src/api-names.mjs",
     "src/call-check.mjs",
     "src/claim-gate.mjs",
     "src/cli.mjs",
