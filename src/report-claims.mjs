@@ -14,11 +14,12 @@ const SUBJECT = {
   typecheck: /\b(?:type[- ]?(?:check(?:s|ing|er)?|errors?)|tsc|mypy|pyright|types(?=,? (?:and |en )?(?:tests?|lint))|(?<=(?:lint|tests?),? (?:and |en )?)types)\b/i,
   ci: /\b(?:CI|pipeline)\b/,
 };
-const GOOD = /\b(?:(?:down to|now(?: at)?|are|zijn) (?:zero|0|nul|gone|weg)|pass(?:es|ed|ing)?|succeed(?:s|ed)?|successful(?:ly)?|green|clean|compiles?|compiled|(?:is|are|all|now) (?:ok|fine|good)|works?|(?:without|no|zero|0) (?:\w+ )?(?:errors?|failures?|issues?|problems?|warnings?)|slagen|slaagt|slaagde|slaagden|geslaagd|groen|werkt|werken|schoon|gecompileerd|compileert|zonder fouten|exit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}0(?!\.?\d)|no (?:findings|messages))\b/i;
+const GOOD = /\b(?:(?:down to|now(?: at)?|are|zijn) (?:zero|0|nul|gone|weg)|pass(?:es|ed|ing)?|succeed(?:s|ed)?|successful(?:ly)?|green|clean|compiles?|compiled|(?:is|are|all|now) (?:ok|fine|good)|works?|(?:without|no|zero|0) (?:\w+ )?(?:errors?|failures?|issues?|problems?|warnings?)|slagen|slaagt|slaagde|slaagden|geslaagd|groen|werkt|werken|schoon|gecompileerd|compileert|(?:zonder|geen) (?:\w+ )?(?:fouten|waarschuwingen|meldingen|problemen)|exit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}0(?!\.?\d)|no (?:findings|messages))\b/i;
 // "0 failed" and "no failures" report success.
 const BAD = /(?<!\b(?:no|zero|0|nul|geen|without|zonder) (?:\w+ )?)\bfail(?:s|ed|ing|ures?)?\b(?!-)|\bexit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}[1-9]\d*(?!\.?\d)|\b(?:broken|breaks?|[1-9]\d* (?:errors?|failures?|problems?|fouten)|red|mislukt(?:e|en)?|mislukken|faalt|falen|faalde|faalden|kapot|rood)\b/i;
 // A result that names no check: "12 passed", "exit 0". The subject stands earlier in the sentence.
 const BARE_RESULT = /(?<![\w.,/-])\d+(?:\s*\/\s*\d+)?\s+(?:tests?\s+)?(?:pass(?:ed|ing)?|geslaagd)\b|\bexit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}0(?!\.?\d)|\b(?:no|zero|0|geen) (?:\w+ )?(?:errors?|findings|messages|warnings?|failures?|fouten|waarschuwingen)\b/i;
+const NOTHING_WRONG = /\b(?:no|zero|0|without|geen|zonder|nul) (?:(?:\w+ ){0,2}?)(?:errors?|failures?|warnings?|findings|messages|problems?|issues?|fouten|waarschuwingen|meldingen|problemen)\b(?! (?:were|was|are|is|have been|has been|could be|zijn|werden|konden) (?:fixed|checked|looked|opgelost|gecontroleerd))/gi;
 const COUNT_PASSED = /(?<![\w.,/-])\d+(?:\s*\/\s*\d+)?\s+(?:tests?\s+)?(?:passed|passing|geslaagd)\b/i;
 const NO_WARNINGS = /\b(?:clean|schoon|(?:no|zero|0|geen|without|zonder) (?:\w+ )?(?:warnings?|findings|messages|problems?|waarschuwingen|meldingen)|(?:warnings?|waarschuwingen) (?:are|is|zijn)(?: now| nu)? (?:gone|fixed|resolved|zero|weg|opgelost))\b/i;
 const PAST = /\b(?:before|previously|at first|initially|earlier|originally|used to|eerst|eerder|voorheen|daarvoor|vooraf)\b/i;
@@ -153,7 +154,8 @@ export function extractClaims(report) {
       const where = span(clause);
       const add = (type, extra = {}) => claims.push({ type, text: where.text, start: where.start, end: where.start + where.text.length, ...extra });
       const bare = value.replace(/`[^`]*`/g, (code) => " ".repeat(code.length));
-      const negated = NEGATED.test(bare);
+      // "No lint errors" and "geen fouten" say that something went well. They are not a missing check.
+      const negated = NEGATED.test(bare.replace(NOTHING_WRONG, " "));
       const planned = PLANNED.test(bare);
       const before = claims.length;
 

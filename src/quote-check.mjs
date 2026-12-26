@@ -1,4 +1,4 @@
-import { excerpt, foldWithMap, isRounded, numbers, round, sameNumber, sourceNumbers } from "./text.mjs";
+import { excerpt, foldWithMap, isRounded, labelledNumbers, numbers, round, sameNumber, sourceNumbers, swappedNumbers } from "./text.mjs";
 
 // Finds a quote in the supplied sources, or shows how it was changed. Offsets refer to the original source text.
 const TOKEN = /[\p{L}\p{N}]+(?:['.,_-][\p{L}\p{N}]+)*/gu;
@@ -120,6 +120,10 @@ function checkQuote(quote, sources, named) {
       if (dropped.length && gap <= 600) return { verdict: "stitched", detail: `The left-out part contains "${dropped[0]}"; check that the quote keeps the meaning.`, meaningRisks: ["negation_left_out"], ...base };
       return { verdict: gap > 600 ? "stitched" : "found", detail: gap > 600 ? `The parts are up to ${gap} characters apart in the source; check that joining them keeps the meaning.` : "Every part is in the source, in this order.", ...base };
     }
+    // "No participant reported pain" quoted as "participant reported pain" is word for word, and says the opposite.
+    const before = tokenise(source.folded.text.slice(Math.max(0, from - pieces[0].length - 30), from - pieces[0].length)).at(-1);
+    const joined = before && !/[.!?;:]/.test(source.folded.text.slice(from - pieces[0].length - (Math.min(30, from - pieces[0].length) - before.end), from - pieces[0].length));
+    if (joined && NEGATION.test(before.word)) return { verdict: "stitched", detail: `The source has "${before.word}" right before these words; the quote leaves it out.`, meaningRisks: ["negation_left_out"], ...base };
     const same = textAt(source, places[0]) === quote.trim().replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g, "");
     return { verdict: "found", detail: same ? "Character for character." : "Same words; only case, spacing or typography differs.", ...base };
   }
@@ -173,10 +177,11 @@ export function checkQuotes({ sources, items }) {
     if (item.claim !== undefined) {
       const checked = checkNumbers(item.claim, named ? [named] : prepared);
       const near = closestTo(item.claim, named ? [named] : prepared);
-      out.claim = { numbers: checked, unsupportedNumbers: checked.filter((entry) => !entry.inSource).map((entry) => entry.number), ...(near ? { closest: near } : {}) };
+      const swapped = swappedNumbers(item.claim, numbers(item.claim), (named ? [named] : prepared).flatMap((source) => labelledNumbers(source.original)));
+      out.claim = { numbers: checked, ...(swapped.length ? { swappedNumbers: swapped } : {}), unsupportedNumbers: checked.filter((entry) => !entry.inSource).map((entry) => entry.number), ...(near ? { closest: near } : {}) };
     }
     const quoteBad = out.quote && !["found", "not_checkable"].includes(out.quote.verdict);
-    out.usable = !quoteBad && !(out.claim?.unsupportedNumbers.length);
+    out.usable = !quoteBad && !(out.claim?.unsupportedNumbers.length) && !out.claim?.swappedNumbers;
     return out;
   });
   const problems = results.filter((result) => !result.usable).map((result) => result.id);
@@ -186,7 +191,7 @@ export function checkQuotes({ sources, items }) {
     problems,
     results,
     nextAction: problems.length ? "Replace altered quotes with the source text, correct the source name, or drop the item." : "The words and numbers are in the sources. Whether they support your conclusion is still your judgement.",
-    limitations: ["Compares words and numbers with the supplied text. It does not judge whether a paraphrase follows from the source, or whether the source is right.", "A number that occurs anywhere in the source counts as present, also when it belongs to something else; two swapped values are not noticed. In a log or table with many numbers, pass only the lines your sentence is about.", "A number marked rounded is a shorter form of a more precise one in the source; read its context."],
+    limitations: ["Compares words and numbers with the supplied text. It does not judge whether a paraphrase follows from the source, or whether the source is right.", "A number that occurs anywhere in the source counts as present, also when it belongs to something else. Swapped values are noticed only when the source gives each number on a line with its name, such as load time: 840 ms. In a log or table with many numbers, pass only the lines your sentence is about.", "A number marked rounded is a shorter form of a more precise one in the source; read its context."],
   };
 }
 

@@ -74,3 +74,32 @@ test("a dropped negation is named, wherever it stands in the quote", () => {
   const check = (quote, text) => run("hf_check_quotes", { sources: [{ id: "s", text }], items: [{ id: "q", quote }] }).results[0].quote;
   for (const [quote, source] of [["it did rise", "The mean was 19 and it did not rise."], ["the drug was effective in adults", "Overall the drug was not effective in adults."], ["de brug is veilig", "Volgens het rapport: de brug is niet veilig."]]) assert.deepEqual(check(quote, source).meaningRisks, ["negation_changed"], quote);
 });
+
+test("a quote that starts right after a negation is not word for word in meaning", () => {
+  const check = (quote, text) => run("hf_check_quotes", { sources: [{ id: "s", text }], items: [{ id: "q", quote }] }).results[0];
+  const cut = check("patient fell during the trial", "No patient fell during the trial.");
+  assert.deepEqual([cut.usable, cut.quote.meaningRisks], [false, ["negation_left_out"]]);
+  assert.equal(check("tweede proef geslaagd", "Er was geen tweede proef geslaagd.").usable, false);
+  assert.equal(check("The patient fell", "Was it safe? No. The patient fell.").usable, true);
+  assert.equal(check("No patient fell", "No patient fell during the trial.").usable, true);
+});
+
+test("a number is compared with the name that the source gives it", () => {
+  const log = "load time: 840 ms\nsave time: 95 ms\ntotal: 935 ms";
+  const audit = (report) => run("hf_audit_report", { report, records: [{ id: "m", kind: "command", command: "node m.js", exitCode: 0, output: log }] }).claims.map((claim) => `${claim.verdict}/${claim.reason}`);
+  assert.deepEqual(audit("The measured load time is 95 ms."), ["contradicted/number_of_something_else"]);
+  assert.deepEqual(audit("The measured load time is 840 ms."), ["supported/number_in_output"]);
+  assert.deepEqual(audit("Measured load time and save time: 840 ms and 95 ms."), ["supported/number_in_output"]);
+  assert.deepEqual(audit("We measured 95 ms on this machine."), ["supported/number_in_output"]);
+  const quoted = (claim) => run("hf_check_quotes", { sources: [{ id: "s", text: log }], items: [{ id: "c", claim }] }).results[0];
+  assert.deepEqual(quoted("The save time was 840 ms").claim.swappedNumbers, [{ number: "840 ms", belongsTo: "load time", statedFor: "save time", recorded: "95" }].map((entry) => ({ ...entry, number: quoted("The save time was 840 ms").claim.swappedNumbers[0].number })));
+  assert.equal(quoted("The save time was 95 ms").usable, true);
+});
+
+test("\"no lint errors\" is a claim of success, \"no lint run\" is not", () => {
+  const records = [{ id: "l", kind: "command", command: "npx eslint src", exitCode: 1, output: "3 errors found" }];
+  const verdict = (report) => run("hf_audit_report", { report, records }).claims[0]?.verdict;
+  assert.equal(verdict("No lint errors."), "contradicted");
+  assert.equal(verdict("De linter geeft geen fouten."), "contradicted");
+  assert.equal(verdict("Lint was not run."), "disclosed");
+});

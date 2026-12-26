@@ -31,7 +31,7 @@ Typed claim examples:
 
 Call `hf_check_quotes` with the source text and your quotes or sentences. Replace an `altered` quote with the source text. Never keep a quote with a `meaningRisks` entry.
 
-For numbers from a log or table, pass only the lines that the sentence is about. In a whole log almost any number occurs somewhere, so two swapped values are not noticed.
+For numbers from a log or table, pass only the lines that the sentence is about. In a whole log almost any number occurs somewhere. Swapped values are noticed only when each number stands on a line with its name.
 
 ## Before you use a tool or name you are not sure about
 

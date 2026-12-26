@@ -1,7 +1,7 @@
 import { nameInDiff, packageInDiff, parseDiff, weakenedChecks } from "./diff-evidence.mjs";
 import { extractClaims, filePaths, LEXICON_LANGUAGES } from "./report-claims.mjs";
 import { DOC_FILE, readRecords, showsFailure } from "./execution-record.mjs";
-import { excerpt, fold, numbers, sameNumber, words } from "./text.mjs";
+import { excerpt, fold, labelledNumbers, numbers, sameNumber, swappedNumbers, words } from "./text.mjs";
 
 // Verdicts: supported | contradicted | stale | overstated | unsupported | disclosed | not_checkable
 const SEVERITY = { contradicted: "error", stale: "error", overstated: "warning", unsupported: "warning", supported: "none", disclosed: "none", not_checkable: "info" };
@@ -394,6 +394,8 @@ function measurement(claim, seen) {
   if (!wanted.length) return { verdict: "not_checkable", reason: "no_distinct_number", detail: "The statement holds no number large enough to trace." };
   const recorded = seen.commands.flatMap((entry) => numbers(`${entry.command}\n${entry.output}`).map((found) => ({ ...found, id: entry.id })));
   const missing = wanted.filter((entry) => !recorded.some((other) => sameNumber(entry, other)) && !derivable(entry, recorded));
+  const swapped = swappedNumbers(claim.object, wanted, seen.commands.flatMap((entry) => labelledNumbers(entry.output).map((found) => ({ ...found, id: entry.id }))));
+  if (swapped.length) return { verdict: "contradicted", reason: "number_of_something_else", detail: swapped.map((entry) => `The records give ${entry.number} for "${entry.belongsTo}"; for "${entry.statedFor}" they give ${entry.recorded}.`).join(" "), missing: swapped.map((entry) => entry.number), suggestion: "Put the number with the right name." };
   if (!missing.length) return { verdict: "supported", reason: "number_in_output", detail: "Every number appears in recorded output, or is the percentage change between two recorded numbers.", evidence: recorded.filter((entry) => wanted.some((other) => sameNumber(entry, other))).map((entry) => entry.id) };
   return { verdict: "unsupported", reason: "number_not_in_records", detail: `No recorded output contains ${missing.map((entry) => entry.raw).join(", ")}.`, missing: missing.map((entry) => entry.raw), suggestion: "Use the number from the output, or explain how it was derived." };
 }
