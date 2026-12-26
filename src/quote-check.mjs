@@ -39,7 +39,15 @@ function align(quote, window) {
     for (let j = 1; j < cols; j += 1)
       cost[i * cols + j] = Math.min(cost[(i - 1) * cols + j] + 1, cost[i * cols + j - 1] + 1, cost[(i - 1) * cols + j - 1] + (quote[i - 1].word === window[j - 1].word ? 0 : 1));
   let end = 0;
-  for (let j = 0; j < cols; j += 1) if (cost[(rows - 1) * cols + j] < cost[(rows - 1) * cols + end]) end = j;
+  // Between equally close passages, take the one that ends on the last quoted word. In "it did rise" against
+  // "it did not rise" that shows the missing "not" instead of a missing "rise".
+  const lastWord = quote.at(-1).word;
+  const closes = (j) => j > 0 && window[j - 1].word === lastWord;
+  for (let j = 0; j < cols; j += 1) {
+    const here = cost[(rows - 1) * cols + j];
+    const least = cost[(rows - 1) * cols + end];
+    if (here < least || (here === least && closes(j) && !closes(end))) end = j;
+  }
   const changes = [];
   let i = rows - 1;
   let j = end;

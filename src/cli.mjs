@@ -7,7 +7,7 @@ import { createServer, handleLine } from "./mcp.mjs";
 import { FORMATS } from "./tool-formats.mjs";
 import { PROFILES, selectTools } from "./tools.mjs";
 
-const HELP = `halluciforge tools | mcp | audit | scan | misses | mine | hook | <tool-name>
+const HELP = `halluciforge tools | mcp | audit | scan | misses | mine | replay | hook | <tool-name>
 Pass JSON arguments via stdin.
 
   halluciforge mcp [--tools ${Object.keys(PROFILES).join("|")}]      start the MCP server (stdio)
@@ -17,6 +17,7 @@ Pass JSON arguments via stdin.
   halluciforge misses <transcript> [--ledger file] [--session id] [--model name]
                                                       list names in a session that turned out not to exist
   halluciforge mine <misses.jsonl> [--existing file]  rank collected misses
+  halluciforge replay <cases.jsonl> [--json]          run stored mistakes again, to see what got worse
   halluciforge hook claude-code                       Stop hook, reads the hook JSON from stdin
   halluciforge <tool-name> < arguments.json           run one tool
 
@@ -115,6 +116,15 @@ async function main() {
     if (!file) throw new Error("mine needs a file with one miss per line");
     return write(run("hf_mine", { misses: readRows(file).map((miss, index) => ({ ...miss, id: miss.id ?? `miss-${index + 1}` })), ...(existing ? { existing: readRows(existing) } : {}) }));
   }
+  if (mode === "replay") {
+    const { _: [file], json } = options(rest, { json: "flag" });
+    if (!file) throw new Error("replay needs a file with one case per line");
+    const result = run("hf_regression_case", { replay: readRows(file) });
+    if (json) write(result);
+    else console.log([...result.results.filter((entry) => entry.status !== "holds").map((entry) => `${entry.status.toUpperCase().padEnd(12)}${entry.id}${entry.detail ? `  ${entry.detail}` : ""}${(entry.items ?? []).filter((item) => item.grade !== "right" || item.before !== item.now).map((item) => `\n            ${item.item}: ${item.before ?? "?"} -> ${item.now} (${item.is})`).join("")}`), `${result.results.length} cases: ${Object.entries(result.counts).map(([name, count]) => `${count} ${name.replace("_", " ")}`).join(", ")}. ${result.nextAction}`].join("\n"));
+    if (result.status === "regressed") process.exitCode = 1;
+    return;
+  }
   if (mode === "hook") {
     if (rest[0] !== "claude-code") throw new Error("Supported hook: claude-code");
     const { stopHook } = await import("./stop-hook.mjs");
@@ -151,5 +161,5 @@ const printScan = (result) => [
 
 try { await main(); } catch (error) {
   console.error(error.message);
-  process.exitCode = ["audit", "scan", "misses"].includes(mode) ? 2 : 1;
+  process.exitCode = ["audit", "scan", "misses", "replay"].includes(mode) ? 2 : 1;
 }

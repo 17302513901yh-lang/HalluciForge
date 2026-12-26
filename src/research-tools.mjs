@@ -1,7 +1,9 @@
+import { discoveryReport } from "./discovery-report.mjs";
 import { EDGE_KINDS, evidenceGraph, NODE_KINDS } from "./evidence-graph.mjs";
 import { hypothesisTree, STEP_KINDS } from "./hypothesis-tree.mjs";
 import { informationValue } from "./information-value.mjs";
-import { bool, choice, id, integer, list, number, object, text, validate } from "./schema.mjs";
+import { regressionCase, REPLAYABLE } from "./regression-case.mjs";
+import { bool, choice, id, integer, json, list, number, object, text, validate } from "./schema.mjs";
 import { CAUSES, unexpectedResult } from "./unexpected-result.mjs";
 
 const step = (extra = {}) => object({
@@ -10,6 +12,9 @@ const step = (extra = {}) => object({
   on: list(id(), 1, 20, "The idea or ideas that this step is about."),
   text: text(2000), prediction: text(1000, "What would be seen if the idea holds, and not otherwise."), reason: text(1000), evidence: list(text(500), 1, 20), by: text(100), at: text(40, "Your own time stamp; it is not checked."), ...extra,
 }, ["id", "type"]);
+const labels = list(object({ item: text(1000, "For hf_audit_report: the statement, exactly as it stands in the report, or the id of a typed claim. For the other checks: the id of the item."), is: choice(["right", "wrong"], "What a person or a run established.") }), 1, 50);
+const caseFields = { id: id(), tool: choice(REPLAYABLE), note: text(500), input: json("The arguments of that tool."), labels };
+const outcome = choice(["for", "against", "inconclusive"]);
 const value = number(-1e15, 1e15);
 
 const DEFINITIONS = [
@@ -54,6 +59,31 @@ const DEFINITIONS = [
       minRepeats: integer(2, 100, "Repeats needed before a surprise counts. Default 3."),
     }, ["results"]),
     run: unexpectedResult,
+  },
+  {
+    name: "hf_regression_case", title: "Turn a mistake into a test",
+    description: "Turn a proven mistake of an agent into a small case that can be replayed. Give the input of a check and say which statements were right or wrong; the case is shrunk to what matters. Replay a set of cases after a change to see what got worse, what improved and what is missed without a word. Runs only the check tools of HalluciForge.",
+    schema: object({
+      make: object({ ...caseFields, minimise: bool("Leave out input that does not change the answers. Default true.") }, ["id", "tool", "input", "labels"]),
+      replay: list(object({ schemaVersion: integer(1, 1), ...caseFields, recorded: list(choice(["flagged", "open", "clear"]), 1, 50) }, ["id", "tool", "input", "labels"]), 1, 500),
+    }, []),
+    run: regressionCase,
+  },
+  {
+    name: "hf_discovery_report", title: "Check one round of research",
+    description: "Walk one round of research from observation to the next question. Shows which stage is missing, what is out of order (a test written after the run, a planned result left out, support claimed against the results), which tool helps next, and writes a short handoff with the doubts first. Runs no experiment.",
+    schema: object({
+      id: id(), observation: text(2000), question: text(1000),
+      hypotheses: list(object({ id: id(), claim: text(2000), prediction: text(1000), proposer: id() }, ["id", "claim", "proposer"]), 0, 30),
+      counterevidence: list(object({ hypothesisId: id(), where: text(500, "Where you looked."), found: text(1000, "What you found against it. Leave out when the search found nothing.") }, ["hypothesisId", "where"]), 0, 100),
+      tests: list(object({ id: id(), about: list(id(), 1, 30, "The hypotheses that this test speaks about."), procedure: text(2000), endsIf: text(500, "The result that ends an idea."), registeredAt: text(40), digest: text(80, "Digest from hf_experiment_register.") }, ["id", "about"]), 0, 50),
+      execution: object({ authorisedBy: text(100), by: text(100), startedAt: text(40) }, []),
+      results: list(object({ id: id(), testId: id(), outcome, outcomeFor: list(object({ hypothesisId: id(), outcome }), 1, 30, "When a test speaks for one idea and against another."), observer: id(), source: text(500) }, ["id", "outcome"]), 0, 200),
+      conclusions: list(object({ hypothesisId: id(), standing: choice(["supported", "rejected", "open"]) }), 0, 30),
+      replications: list(object({ resultId: id(), by: id(), outcome }), 0, 100),
+      nextQuestion: text(1000), limits: list(text(500), 0, 20),
+    }, ["id"]),
+    run: discoveryReport,
   },
 ];
 
