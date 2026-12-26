@@ -37,6 +37,13 @@ Claude Code, with a skill, the tools and a check on every final message:
 /plugin install halluciforge --marketplace laaielichter/halluciforge
 ```
 
+Check a report against the changes too (from a clone, until the next release):
+
+```sh
+git add -N . && git diff HEAD > change.patch
+node src/cli.mjs audit session.jsonl --diff change.patch
+```
+
 Any other MCP client: clone this repository and start `node /path/to/HalluciForge/src/cli.mjs mcp --tools essential`. [Setup for Codex, Cursor, VS Code, Gemini CLI and agents without MCP](docs/agents.md).
 
 Version 0.4.0 ships 30 tools and is available on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions).
@@ -45,7 +52,7 @@ Version 0.4.0 ships 30 tools and is available on [npm](https://www.npmjs.com/pac
 
 | When | Tool | What you get |
 | --- | --- | --- |
-| Before "done" | `hf_audit_report` | Each statement in your report against the steps you took: failed, never ran, ran before the last edit, ran partly, never pushed, not mentioned. |
+| Before "done" | `hf_audit_report` | Each statement in your report against the steps you took: failed, never ran, ran before the last edit, ran partly, never pushed, not mentioned. With a `git diff` also: functions that were never made, other files that changed, and tests or CI steps that were quietly weakened. |
 | Before a quote | `hf_check_quotes` | Found, altered (with the changed words), stitched, wrong source or not found. Numbers are compared across notations. |
 | Before a tool call | `hf_check_calls` | Invented tools and arguments, wrong types, one name on two servers, ids that nobody mentioned. |
 | Before using a name | `hf_check_refs` | Whether a function, file, package, DOI or case number is in the list of real names, or merely unknown. |
@@ -74,9 +81,16 @@ Invented package names always get `guard`, however often they come back: attacke
 
 ## How well it works
 
-The report check reads English and Dutch with fixed rules. On its last claim set, frozen before the first run, it gave no false alarm on 12 correct statements. It flagged 4 of 13 wrong ones, returned 7 as "not judged", and missed 2 without a word. On an earlier set it did raise false alarms: 3 on 12.
+The report check reads English and Dutch with fixed rules. It was measured on two benchmarks written by other people, once on each test part, after the rules were fixed:
 
-So treat a clean result as "nothing found", not as proof, and read the `unchecked` list. When your agent passes its statements as typed claims, the wording and the language no longer matter; that mode has not been measured yet. All sets are synthetic and written by the maintainer. [Sets, first runs and method](docs/benchmarks.md).
+| Benchmark | Caught | Missed without a word | False alarms |
+| --- | ---: | ---: | ---: |
+| [claimcheck](https://github.com/clickmind/claimcheck): statements from real sessions, with their logs | 38 of 39 | 1 | 3 of 38 |
+| [claimbench](https://github.com/harshvardhan60792/agent-claims-bench): planted lies on real commits, with the diff | 1,501 of 2,378 | 244 | 23 of 914 |
+
+It does not find packages or library calls that do not exist, or a "refactor" that changes behaviour: that takes a registry, the library or a full test run. Free prose is harder too. On the maintainer's own last set it flagged 4 of 13 wrong statements in the first run and returned 7 as "not judged".
+
+So treat a clean result as "nothing found", not as proof, and read the `unchecked` list. Typed claims have not been measured yet. [All results, conditions and how to repeat them](docs/benchmarks.md).
 
 ## Compared with other tools
 
@@ -84,6 +98,7 @@ HalluciForge compares words, numbers, names and records. It does not understand 
 
 - [LettuceDetect](https://github.com/KRLabsOrg/LettuceDetect) uses trained models and can judge whether a paraphrase follows from a source. Use it when you need that and can run a model.
 - [SigMap](https://github.com/manojmallick/sigmap) indexes the symbols of a codebase in 38 languages. Use it to look up code; feed its names to `hf_check_refs` if you like.
+- [truth](https://github.com/blasrodri/truth) also checks an agent's report with fixed rules and without a model. It reads the repository itself and knows the syntax of Rust, TypeScript, Python and Go. HalluciForge opens no files in its core, works from the log and diff that you pass, and also covers work without code.
 - [Desire Path](https://github.com/intigraph/desire-path) records failed tool calls through hooks and ranks them. Its log is a good source of misses for `hf_mine`.
 
 [What the research says, with sources](docs/hard-problems.md)

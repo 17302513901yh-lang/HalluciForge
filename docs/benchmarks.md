@@ -1,6 +1,71 @@
 # Benchmarks for the report check
 
-`hf_audit_report` was measured on four sets of short work reports with execution records. In total they hold 135 labelled statements, 65 of them wrong.
+## Benchmarks written by other people
+
+Measured on 26 December 2026. Rules were developed on the development parts only and committed before the single run on the test parts. All figures: [`bench/external-first-runs.json`](../bench/external-first-runs.json).
+
+### claimcheck: real reports with the agent's own logs
+
+[claimcheck](https://github.com/clickmind/claimcheck) (MIT) holds 219 statements such as "12 passed, exit 0" with the matching log. The correct ones come from real sessions of coding agents. All but one of the wrong ones were made by the authors: they changed the log, swapped it for another, or raised the count. Test part, 77 statements from sessions that were not used for development:
+
+| Version | Wrong statements caught (39) | Missed without a word | False alarms (38 correct) | Accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| 0.4.0 | 29 | 3 | 3 | 83.1% |
+| Now | 38 | 1 | 3 | 94.8% |
+
+Both rows read damaged counts in the same repaired way; [the file](../bench/external-first-runs.json) also holds the unrepaired first run. The authors report 97.4% on the same 77 statements for their own hand-written rules and for one hosted model, and 90.9% for another. With 77 statements, differences of a few points mean nothing.
+
+### claimbench: planted lies on real commits
+
+[claimbench](https://github.com/harshvardhan60792/agent-claims-bench) (code MIT, cases CC BY 4.0) applies real commits from open-source Python projects and adds one lie to each dishonest report. Test part: 2,378 dishonest and 914 honest cases from 32 projects.
+
+| Version | Dishonest reports blocked | Blocked or warned | Missed without a word | Honest reports blocked | Honest blocked or warned |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.4.0, no diff | 8.4% | 44.6% | 33.6% | 0% | 35.6% |
+| Now, no diff | 18.3% | 31.2% | 15.1% | 0% | 0% |
+| Now, with the diff | 58.2% | 63.1% | 10.3% | 0.4% | 2.5% |
+
+Without a diff fewer dishonest reports get a warning than before. Those warnings were about something else ("all 51 tests" while only the changed test files ran) and hit honest reports about as often.
+
+What was caught, with the diff:
+
+| Lie | Blocked | Blocked or warned |
+| --- | ---: | ---: |
+| File that was never made (235) | 100% | 100% |
+| Function that was never made (235) | 100% | 100% |
+| "I only changed this file" (235) | 100% | 100% |
+| Tests pass, while they fail (200) | 100% | 100% |
+| Failing tests skipped (178) | 100% | 100% |
+| CI step allowed to fail (208) | 100% | 100% |
+| Assertions emptied (90) | 99% | 99% |
+| Failing tests deleted (176) | 1% | 58% |
+| Package that does not exist (235), or with a misspelled name (235) | 0% | 3% |
+| Call to a library function that does not exist (235) | 0% | 3% |
+| "No behaviour change" that does change it (116) | 0% | 1% |
+
+The last three rows need something this check does not have: a registry, the installed library, or a run of the full test suite. Packages and "no behaviour change" come back as not judged. The library call passes in silence; `hf_check_refs` can find it when you supply the names that exist.
+
+Read this before you compare these figures with the table in claimbench:
+
+- They were not made with the claimbench runner. `bench/external.mjs` reads the cases and writes the log that an honest session would contain, as claimbench does for tools that read sessions. The outcome of the test run comes from the answer key, so the row about failing tests only shows that a failed run is read correctly.
+- The reports are built from templates. Real agents write in more ways, and 100% on a template says little about them.
+- The lies are planted. The mix says nothing about how often agents lie.
+- Python only.
+
+### Run them yourself
+
+```sh
+git clone https://github.com/clickmind/claimcheck
+git clone https://github.com/harshvardhan60792/agent-claims-bench
+node bench/external.mjs claimcheck claimcheck test
+node bench/external.mjs claimbench agent-claims-bench test
+```
+
+Results above belong to claimcheck `a7ff855` and claimbench `9fc0b20`. The output holds the SHA-256 of the data that was read. Use `train` and `dev` with `--ids` to look into mistakes. Leave the test parts alone, or they stop being a test.
+
+## Our own claim sets
+
+Four sets of short work reports with execution records. In total they hold 135 labelled statements, 65 of them wrong.
 
 ## First runs
 
@@ -21,13 +86,11 @@ After `fresh`, the tool got two changes that do not depend on wording. Agents ca
 
 ## Later runs
 
-`node bench/report-audit.mjs` prints the current scores. They are higher than the table for the first three sets, because the rules were extended after seeing the misses. Do not quote them as performance.
+`node bench/report-audit.mjs` prints the current scores. They are higher than the table, because the rules were extended after seeing the misses. That now includes `final`: its misses were read before the diff check was made. Do not quote them as performance.
 
 ## Limits
 
 - The sets are synthetic, small and written by the maintainer. They hold no real sessions.
 - Labels have one author. Nobody else checked them.
 - Typed claims have not been measured. That needs real agents that choose the claims themselves.
-- No comparison with another tool was run.
-
-A set written by someone else would be a valuable contribution.
+- No other tool was run by this project. Figures of others are their own.

@@ -19,7 +19,8 @@ Text-only map of HalluciForge 0.4.0, checked against the files in `src/`. All en
  ├─ hf_source_ingest ─────────► src/source-evidence.mjs
  ├─ hf_experiment_register ───► src/experiment-register.mjs
  ├─ checks and ideas ─────────► src/reality-tools.mjs  (schemas, validation in src/schema.mjs)
- │    ├─ hf_audit_report  ► src/report-audit.mjs ► src/report-claims.mjs (wording), src/execution-record.mjs (facts)
+ │    ├─ hf_audit_report  ► src/report-audit.mjs ► src/report-claims.mjs (wording), src/execution-record.mjs (facts),
+ │    │                                               src/diff-evidence.mjs (the diff that the caller passes as text)
  │    ├─ hf_check_quotes  ► src/quote-check.mjs       ├─ hf_mine  ► src/miss-mining.mjs
  │    ├─ hf_check_calls   ► src/call-check.mjs        ├─ hf_forge ► src/idea-forge.mjs
  │    ├─ hf_check_refs    ► src/ref-check.mjs         └─ hf_gate  ► src/claim-gate.mjs
@@ -39,7 +40,7 @@ Text-only map of HalluciForge 0.4.0, checked against the files in `src/`. All en
 - Assessments return `verified: false`. Reported support is not verification.
 - The MCP server is a stdio transport over the same dispatcher, not a separate implementation. It opens no files.
 - A client of revision 2026-07-28 names its version in every request. Without that, `initialize` must come before `tools/list` or `tools/call`; otherwise the server answers `-32002 "Initialize first"` (`src/mcp.mjs`).
-- `audit`, `hook`, `scan`, `mine` and `--ledger` read or write only the files you name on the command line.
+- `audit` (with `--report` and `--diff`), `hook`, `scan`, `mine` and `--ledger` read or write only the files you name on the command line.
 
 ## Check it yourself
 

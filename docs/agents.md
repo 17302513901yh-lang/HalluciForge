@@ -117,6 +117,27 @@ node src/cli.mjs audit session.jsonl
 
 The format is recognised: Claude Code transcripts, Anthropic messages, OpenAI chat messages, OpenAI Responses items, or plain records as in [`examples/session.json`](../examples/session.json). The exit code is 0 when nothing was found, 1 when a statement is wrong or unproven, and 2 when the file cannot be read, so it also works in CI.
 
+### With the diff
+
+A log shows which files were edited, not what changed in them. Pass the diff to check that as well. Try it with the synthetic example:
+
+```sh
+node src/cli.mjs audit examples/diff-session.json --diff examples/change.patch
+```
+
+```text
+WRONG    ... and a helper function `roundCents`.
+         No added line in the diff contains roundCents.
+WRONG    I only changed `src/cart.js`.
+         2 other files changed: .github/workflows/ci.yml, test/cart.test.js.
+HIDDEN   The diff adds 1 skip marker to the tests, and the report does not say so.
+HIDDEN   The diff lets a CI step fail without failing the run, and the report does not say so.
+```
+
+For your own work, run `git add -N .` first, so that new files are in `git diff HEAD`. HalluciForge does not run git; `--diff -` reads the diff from standard input. Over MCP or in JavaScript, pass the text as `diff` to `hf_audit_report` (at most 400,000 characters).
+
+A diff that leaves out part of the work gives false alarms: a file that is ignored by git or was committed earlier looks as if it was never made.
+
 ## Collect misses over time
 
 ```sh

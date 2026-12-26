@@ -191,7 +191,7 @@ export function extractClaims(report) {
       const nothingDone = NO_ACTION.test(bare);
       if (!nothingDone) for (const [action, pattern] of Object.entries(ACTION)) if (pattern.test(bare)) add("action_done", { action, targets: targets(value), names: codeNames(value) });
       const paths = filePaths(value);
-      if (paths.length && CHANGE.test(bare) && !nothingDone && !PUT_BACK.test(bare)) add("files_changed", { paths });
+      if (paths.length && CHANGE.test(bare) && !only && !nothingDone && !PUT_BACK.test(bare)) add("files_changed", { paths });
       if (MADE.test(bare) && !nothingDone) {
         const made = namedThings(value);
         if (made.length) add("symbol_added", { names: made, paths });

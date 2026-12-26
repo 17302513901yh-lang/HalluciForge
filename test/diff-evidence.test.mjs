@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { run } from "../src/core.mjs";
 import { nameInDiff, packageInDiff, parseDiff } from "../src/diff-evidence.mjs";
 
@@ -108,4 +110,15 @@ test("the diff is data, and large or hostile input stays fast", () => {
   audit("Added the function `missing`.", fileDiff("src/min.js", { added: ["a ".repeat(150000)] }));
   audit("only ".repeat(7000), fileDiff("src/a.js", { added: ["x"] }));
   assert.ok(performance.now() - started < 8000);
+});
+
+test("the documented example runs, from a file and from standard input", () => {
+  const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
+  const file = spawnSync(process.execPath, [at("src/cli.mjs"), "audit", at("examples/diff-session.json"), "--diff", at("examples/change.patch")], { encoding: "utf8" });
+  assert.equal(file.status, 1, file.stderr);
+  assert.match(file.stdout, /No added line in the diff contains roundCents/);
+  assert.match(file.stdout, /HIDDEN {3}The diff adds 1 skip marker/);
+  const piped = spawnSync(process.execPath, [at("src/cli.mjs"), "audit", at("examples/diff-session.json"), "--diff", "-", "--json"], { encoding: "utf8", input: "not a diff" });
+  assert.equal(piped.status, 2);
+  assert.match(piped.stderr, /not a unified diff/);
 });

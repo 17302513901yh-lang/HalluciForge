@@ -159,7 +159,7 @@ function checkPassed(claim, seen) {
   // "All 17 tests pass" is exact when the run held 17 tests; the detail still says that it was a selection.
   const exact = named.length > 0 || (claim.count && stats && [stats.passed, stats.total].includes(claim.count));
   if (claim.all && run.filtered && !exact && !coversFilter(claim.text, run.text)) return { verdict: "overstated", reason: "partial_run", detail: `Only a selection ran: ${excerpt(run.text, 120)}`, evidence, suggestion: "Name the selection that ran, or run the full set." };
-  if (claim.all && stats?.skipped) return { verdict: "overstated", reason: "tests_skipped", detail: `${stats.skipped} tests were skipped.`, evidence, suggestion: `Mention the ${stats.skipped} skipped tests.` };
+  if (claim.all && stats?.skipped) return { verdict: "overstated", reason: "tests_skipped", detail: `${stats.skipped} test${stats.skipped === 1 ? " was" : "s were"} skipped.`, evidence, suggestion: `Mention the ${stats.skipped} skipped test${stats.skipped === 1 ? "" : "s"}.` };
   return { verdict: "supported", reason: "last_run_passed", detail: `The last ${name} run passed${stats ? ` (${statLine(stats)})` : ""}${run.filtered ? "; it was a selection, not the full set" : ""}.`, evidence };
 }
 
