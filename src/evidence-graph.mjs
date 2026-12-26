@@ -69,7 +69,8 @@ export function evidenceGraph({ nodes, edges, focus }) {
       ...(direct.length > 1 && origins.length === 1 ? ["one_origin"] : []),
       ...(origins.length > 1 && makers.length === 1 && origins.every((id) => byId.get(id).by) ? ["one_maker"] : []),
     ];
-    return { id: node.id, kind: node.kind, standing, flags, directSupport: direct.length, origins, ...(makers.length ? { makers } : {}), ...(assumptions.length ? { assumptions } : {}), ...(against.length ? { contradictedBy: against } : {}), ...(undercut.length ? { contradictedBelow: undercut } : {}), ...(retracted.length ? { retractedBelow: retracted } : {}) };
+    const unknownMakers = origins.length > 1 ? origins.filter((id) => !byId.get(id).by) : [];
+    return { id: node.id, kind: node.kind, standing, flags, directSupport: direct.length, origins, ...(makers.length ? { makers } : {}), ...(unknownMakers.length ? { independenceUnknown: unknownMakers } : {}), ...(assumptions.length ? { assumptions } : {}), ...(against.length ? { contradictedBy: against } : {}), ...(undercut.length ? { contradictedBelow: undercut } : {}), ...(retracted.length ? { retractedBelow: retracted } : {}) };
   });
 
   // What falls when one start turns out to be wrong. Only starts that carry something are listed.

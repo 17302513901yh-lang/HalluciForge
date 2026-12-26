@@ -51,6 +51,7 @@
     "src/execution-record.mjs",
     "src/experiment-register.mjs",
     "src/handoff-check.mjs",
+    "src/hypothesis-tree.mjs",
     "src/idea-forge.mjs",
     "src/import-scan.mjs",
     "src/information-value.mjs",
@@ -71,7 +72,8 @@
     "src/text.mjs",
     "src/tool-formats.mjs",
     "src/tools.mjs",
-    "src/transcript.mjs"
+    "src/transcript.mjs",
+    "src/unexpected-result.mjs"
   ],
   "publishConfig": {
     "access": "public",
