@@ -18,7 +18,7 @@ What is still open, in order of importance. No dates: work is finished when it i
 
 ## Clients
 
-Tested in CI with the official MCP clients. Codex, Gemini CLI and Qwen Code connect, but no session with a model was tried. Copilot CLI accepts the configuration. Cursor and local models only have setup instructions. [What was tested](docs/agents.md#what-was-tested). Reports are welcome.
+Tested in CI with the official MCP clients. Claude Code, Codex, Gemini CLI and Qwen Code connect, and the check on the final message works in them with fixed answers instead of a model. Copilot CLI accepts the configuration. Cursor and local models only have setup instructions. [What was tested](docs/agents.md#what-was-tested). Reports are welcome.
 
 ## Will not be built
 

@@ -1,10 +1,9 @@
 // How often does hf_measure_check see a difference that is not there, and how often does it find one that is?
 // Made-up runs from a fixed seed. Run: node bench/measurements.mjs
 import { run } from "../src/core.mjs";
+import { randomFrom } from "./random.mjs";
 
-let state = 7;
-const uniform = () => { state = (state * 1103515245 + 12345) % 2147483648; return (state + 1) / 2147483649; };
-const normal = () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+const { uniform, normal } = randomFrom(7);
 const SHAPES = { even: () => normal(), skewed: () => Math.exp(normal()) - 1.65, "one in ten far off": () => (uniform() < 0.1 ? 15 : 0) + normal() };
 const ROUNDS = 2000;
 const rows = [];

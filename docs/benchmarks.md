@@ -162,25 +162,54 @@ A second set needs an understanding of meaning ("he sleeps" against "he is runni
 
 ## Before and after measurements
 
-`hf_measure_check` was tried on 54,000 made-up comparisons with a fixed seed: `node bench/measurements.mjs`. The effect is given in standard deviations of the plain noise.
+`hf_measure_check` was tried on 54,000 made-up comparisons with a fixed seed: `node bench/measurements.mjs`. The effect is given in standard deviations of the plain noise. **Corrected in 0.8.0:** the random generator of the first version repeated itself after about ten thousand numbers. With a sound one the table hardly changed, but "at most 5%" was too strong.
 
 | Noise | Runs per side | Sees a change that is not there | Finds an effect of 1 | Finds an effect of 2 |
 | --- | ---: | ---: | ---: | ---: |
-| even | 5 | 3.6% | 19% | 68% |
-| even | 10 | 4.1% | 50% | 98% |
-| even | 40 | 3.4% | 99.5% | 100% |
-| skewed | 10 | 4.0% | 50% | 86% |
-| one run in ten far off | 5 | 3.3% | 14% | 41% |
-| one run in ten far off | 10 | 4.2% | 34% | 80% |
-| one run in ten far off | 40 | 5.0% | 92% | 100% |
+| even | 5 | 3.4% | 20.1% | 67.1% |
+| even | 10 | 3.9% | 50.5% | 97.8% |
+| even | 40 | 5.7% | 99.4% | 100% |
+| skewed | 5 | 3.9% | 23.4% | 45.4% |
+| skewed | 10 | 4.1% | 51.4% | 87% |
+| skewed | 40 | 5.3% | 98.6% | 100% |
+| one run in ten far off | 5 | 3% | 13.6% | 42.1% |
+| one run in ten far off | 10 | 4.9% | 34% | 82% |
+| one run in ten far off | 40 | 5.5% | 93.2% | 100% |
 
-So it stays at or under the promised 5% false alarms, and with five runs it misses many real changes of this size. "No clear difference" with few runs says little. The simulated runs do not depend on each other; real ones often do, for example when a machine warms up.
+False alarms lie around the promised 5%, from 3.0% to 5.7%, and with five runs it misses many real changes of this size. "No clear difference" with few runs says little. The simulated runs do not depend on each other; real ones often do, for example when a machine warms up.
+
+## Looking for the real cause
+
+`node bench/falsification.mjs` makes 2,000 worlds in four fields. Decoys go together with the outcome, often more strongly than the real cause. In one world in five no candidate is the cause, and in one in four the measuring setup gives a positive result whatever you change. Every way of working gets five experiments.
+
+| Way of working | Right | Wrong | "Cannot tell" | Right when it answers |
+| --- | ---: | ---: | ---: | ---: |
+| Confirm the best guess | 24.5% | 74% | 1.6% | 24.9% |
+| Test the best guess first | 65.7% | 27.8% | 6.5% | 70.3% |
+| Try to refute, without a control | 67.7% | 24.1% | 8.3% | 73.7% |
+| Try to refute, with a control | 52.3% | 5.6% | 42.1% | 90.3% |
+
+Looking again at the same kind of data is the worst. Choosing the next test with `hf_information_value` adds little to simply testing the best guess first: two points. The negative control makes the difference. It takes one of the five experiments and finds the cause less often, but it is wrong in 6% instead of 24%. The worlds were made for this test and say nothing about real research. The first run stopped with an error in the script before it gave a number.
+
+## A correction from one field in another
+
+`node bench/calibration.mjs`: `hf_feedback` looks at 100 predictions that lean to yes and suggests -0.0816. That is tried on 1,000 new ones per field. A lower Brier score is better.
+
+| Field | Before | After | Change, 95% interval | |
+| --- | ---: | ---: | --- | --- |
+| Same field, new cases | 0.208 | 0.201 | -0.012 to -0.003 | helps |
+| Same lean, rarer | 0.168 | 0.16 | -0.013 to -0.004 | helps |
+| Same lean, very rare | 0.071 | 0.069 | -0.004 to 0.001 | unclear |
+| Too sure, no lean | 0.214 | 0.21 | -0.008 to 0 | unclear |
+| Leans the other way | 0.206 | 0.228 | 0.017 to 0.026 | harms |
+
+A correction helps where the same lean exists and does harm where it is the other way round. Use it only in the field where it was learned. When something is very rare, always giving its share (0.048) beats every forecaster here, so compare with that too. A first run with the faulty random generator gave the same readings, except "helps" for the very rare field.
 
 ## Time, memory and context
 
 `node --expose-gc bench/cost.mjs`, measured once on a shared Linux machine with Node.js 22: the example audit takes 0.2 ms, checking a quote in a text of 19,000 characters 3 ms, one name against 5,000 names 15 ms, 30 against 30 runs 5 ms. The slowest single call was under 40 ms. The process used 112 MB in total, of which 9 MB for its own data.
 
-The tool list costs an agent about 1,700 tokens with `compact`, 5,700 with `essential` and 29,000 with `all` (characters divided by four). 
+The tool list costs an agent about 1,700 tokens with `compact`, 5,700 with `essential` and 30,000 with `all` (characters divided by four). 
 ## Do agents do better with it?
 
 **On ten small tasks: no difference.** Twenty new agents (Claude Haiku) each did one task, ten with HalluciForge at hand and ten without. All twenty scored 100%. At least nine of the ten that could use HalluciForge did not: they wrote that the task was small enough to check directly.

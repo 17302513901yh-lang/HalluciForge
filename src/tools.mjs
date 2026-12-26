@@ -1,6 +1,6 @@
 import { innovationTools } from "./innovation.mjs";
 import { realityTools } from "./reality-tools.mjs";
-import { agentTools, ideaTools, researchTools, reviewTools } from "./research-tools.mjs";
+import { agentTools, findingTools, ideaTools, researchTools, reviewTools } from "./research-tools.mjs";
 const text={type:"string",minLength:1,maxLength:2000};
 // Match the shorter runtime limits in core.mjs so schema-valid requests are not rejected.
 const domain={...text,maxLength:100},metric={...text,maxLength:200},unit={...text,maxLength:100};
@@ -9,7 +9,7 @@ const obj=(properties,required=Object.keys(properties))=>({type:"object",propert
 const test=obj({id,procedure:text,metric,unit,operator:{enum:[">=","<=","=="]},threshold:{type:"number"}});
 const ev=obj({id,testId:id,observer:id,source:text,method:text,value:{type:"number"},unit});
 const hypothesis=obj({id,domain,observation:text,claim:text,proposer:id,assumptions:{type:"array",items:text,maxItems:30},tests:{type:"array",items:test,maxItems:30}});
-const dossier=obj({schemaVersion:{const:1},hypothesis,evidence:{type:"array",items:ev,maxItems:200}});
+const dossier=obj({schemaVersion:{enum:[1,2]},hypothesis,evidence:{type:"array",items:ev,maxItems:200},findings:{type:"array",maxItems:200},extra:{type:"array",maxItems:100}},["schemaVersion","hypothesis","evidence"]);
 const tool=(name,description,inputSchema)=>({name,description,inputSchema,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}});
 export const tools=[
 tool("hf_experiment_register","Return a portable SHA-256 digest of declared experiment criteria. Time is caller-supplied, not independently verified. Nothing is stored, scheduled, executed or authorized.",obj({hypothesisId:id,metric:{type:"string",minLength:1,maxLength:100,pattern:"\\S"},operator:{enum:[">=","<=","=="]},threshold:{type:"number"},maxRuns:{type:"integer",minimum:1,maximum:100},registeredAt:{type:"string",minLength:24,maxLength:27,description:"Canonical UTC ISO timestamp with milliseconds, as returned by Date.toISOString(); caller-supplied."}})),
@@ -30,12 +30,13 @@ tool("hf_compare","Compare alternative hypotheses under identical declared test 
 ,...agentTools
 ,...ideaTools
 ,...reviewTools
+,...findingTools
 ,tool("hf_use","Call any HalluciForge tool by name, also one that is not in your tool list. Find the name and its input with hf_route. The input is checked in the same way.",obj({tool:{type:"string",minLength:1,maxLength:100},arguments:{type:"object"}}))
 ];
 
 // Named selections keep the tool list short: every advertised tool costs the agent context in each request.
 const names = (list) => list.map((entry) => entry.name);
-const dossierTools = ["hf_harvest", "hf_capture", "hf_plan", "hf_record", "hf_assess"];
+const dossierTools = ["hf_harvest", "hf_capture", "hf_plan", "hf_record", "hf_finding", "hf_assess"];
 export const PROFILES = {
   compact: ["hf_route", "hf_use", "hf_audit_report"],
   check: names(realityTools).filter((name) => ["hf_audit_report", "hf_check_quotes", "hf_check_calls", "hf_check_refs", "hf_check_handoff", "hf_group_answers"].includes(name)),

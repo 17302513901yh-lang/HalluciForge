@@ -1,6 +1,6 @@
 {
   "name": "halluciforge",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Checks what an agent claims against what really happened, and turns what it invented into testable ideas.",
   "contextFileName": "skills/halluciforge/SKILL.md",
   "mcpServers": {

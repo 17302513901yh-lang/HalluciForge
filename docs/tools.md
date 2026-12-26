@@ -2,7 +2,7 @@
 
 <!-- Made by scripts/tool-reference.mjs. Change the tool, then run that script. -->
 
-HalluciForge has 66 tools. Every one is called the same way: `run(name, input)` in JavaScript, `halluciforge <name>` with JSON on standard input, or over MCP. Required fields are bold. The full schema of a tool: `halluciforge tools`.
+HalluciForge has 68 tools. Every one is called the same way: `run(name, input)` in JavaScript, `halluciforge <name>` with JSON on standard input, or over MCP. Required fields are bold. The full schema of a tool: `halluciforge tools`.
 
 No tool opens a file or a connection, runs an experiment, gives permission or says that something is true.
 
@@ -111,6 +111,8 @@ No tool opens a file or a connection, runs an experiment, gives permission or sa
 | `hf_preflight` | Review declared workflow side effects and risks; advisory only, no execution or authority grant. | **steps** |
 | `hf_feedback` | Compute Brier score and a bounded calibration suggestion from labeled predictions. | **cases** |
 | `hf_benchmark` | Compare paired candidate and baseline labels against supplied expected outcomes. | **cases** |
+| `hf_finding` | Add evidence in words to a hypothesis: an interview, an observation, a document or an open answer. Keeps the exact words apart from your own summary, shows voices on both sides, unknown speakers and one person counted twice. Makes no score of it. | **dossier**, **finding** |
+| `hf_migrate` | Convert a hypothesis dossier from version 1 to 2 or back, offline. Unknown fields are kept with their place, and a conversion that would lose evidence is refused. | **dossier**, to |
 
 ## Other names
 
@@ -138,10 +140,10 @@ These names work when you call them. They are not in the list.
 | --- | --- |
 | `compact` | `hf_route`, `hf_use`, `hf_audit_report` |
 | `check` | `hf_audit_report`, `hf_check_quotes`, `hf_check_calls`, `hf_check_refs`, `hf_check_handoff`, `hf_group_answers` |
-| `forge` | `hf_mine`, `hf_forge`, `hf_gate`, `hf_harvest`, `hf_capture`, `hf_plan`, `hf_record`, `hf_assess` |
+| `forge` | `hf_mine`, `hf_forge`, `hf_gate`, `hf_harvest`, `hf_capture`, `hf_plan`, `hf_record`, `hf_finding`, `hf_assess` |
 | `agent` | `hf_self_review`, `hf_context_drift`, `hf_requirement_trace`, `hf_silent_failure`, `hf_memory_audit`, `hf_temporal_check`, `hf_claim_trace`, `hf_claim_extract`, `hf_evidence_gap`, `hf_contradiction`, `hf_numeric_check`, `hf_assumption_map`, `hf_bias_check`, `hf_checkpoint` |
 | `review` | `hf_check_quotes`, `hf_source_check`, `hf_measure_check`, `hf_hypothesis_quality`, `hf_science_review`, `hf_bias_check`, `hf_numeric_check` |
 | `invent` | `hf_mine`, `hf_forge`, `hf_gate`, `hf_recombine`, `hf_counterfactual`, `hf_creative_error`, `hf_opportunity_rank`, `hf_prototype_plan`, `hf_idea_recovery`, `hf_experiment_design`, `hf_research_gap`, `hf_negative_result`, `hf_replicate_plan`, `hf_research_compare` |
-| `research` | `hf_evidence_graph`, `hf_information_value`, `hf_hypothesis_tree`, `hf_unexpected_result`, `hf_regression_case`, `hf_discovery_report`, `hf_harvest`, `hf_capture`, `hf_plan`, `hf_record`, `hf_assess` |
+| `research` | `hf_evidence_graph`, `hf_information_value`, `hf_hypothesis_tree`, `hf_unexpected_result`, `hf_regression_case`, `hf_discovery_report`, `hf_harvest`, `hf_capture`, `hf_plan`, `hf_record`, `hf_finding`, `hf_assess` |
 | `essential` | `hf_audit_report`, `hf_check_quotes`, `hf_check_calls`, `hf_check_refs`, `hf_check_handoff`, `hf_group_answers`, `hf_mine`, `hf_forge`, `hf_gate` |
 | `all` | all of them |

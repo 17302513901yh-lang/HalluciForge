@@ -23,10 +23,10 @@ NOT JUDGED The limiter follows the design document.
 
 ## Start
 
-Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.7.0/examples/session.json) as `session.json`, then open a terminal in that folder:
+Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.8.0/examples/session.json) as `session.json`, then open a terminal in that folder:
 
 ```sh
-npx halluciforge@0.7.0 audit session.json
+npx halluciforge@0.8.0 audit session.json
 ```
 
 This reports two contradicted claims (the failed tests and stale build), one unproven push, and an intentional exit code of 1. The first run may download the package; the audit itself runs locally without a model or API key.
@@ -41,12 +41,20 @@ Check a report against the changes too:
 
 ```sh
 git add -N . && git diff HEAD > change.patch
-npx halluciforge@0.7.0 audit session.jsonl --diff change.patch
+npx halluciforge@0.8.0 audit session.jsonl --diff change.patch
 ```
+
+**The same check in Codex, Gemini CLI and Qwen Code.** When an agent says that all tests pass while the log shows a failure, it is sent back once to correct its message. Print the settings and paste them in the file that it names:
+
+```sh
+npx halluciforge@0.8.0 hook setup codex      # or gemini-cli, qwen-code, claude-code
+```
+
+Tried with all four programs and [a fixed answer instead of a model](docs/agents.md#the-check-on-the-final-message).
 
 Any other MCP client: clone this repository and start `node /path/to/HalluciForge/src/cli.mjs mcp --tools essential`. [Setup for Codex, Cursor, VS Code, Gemini CLI and agents without MCP](docs/agents.md).
 
-Version 0.7.0 is on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions). It has [66 tools](docs/tools.md), but an agent needs to see only three: with `--tools compact` it finds the others with a question in plain words. That costs about 1,700 tokens instead of 29,000.
+Version 0.8.0 is on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions). It has [68 tools](docs/tools.md), but an agent needs to see only three: with `--tools compact` it finds the others with a question in plain words. That costs about 1,700 tokens instead of 30,000.
 
 ## What it checks
 
@@ -133,6 +141,7 @@ Mention that video_mem_mb got worse, or repair it.
 | The context is gone | `hf_checkpoint` | What still holds, and only the items to look at again because something under them changed. |
 | A task took hours | `hf_context_drift`, `hf_requirement_trace` | Demands that were forgotten, or called done without evidence. |
 | Before you send a draft | `hf_self_review` | Ten questions: what do I claim, what is it based on, what speaks against it. |
+| Evidence is not a number | `hf_finding` | Interviews and observations kept in words: voices on both sides, unknown speakers, one person counted twice. No score. |
 | You have an idea | `hf_prototype_plan`, `hf_recombine` | The smallest version, with cases that must fail and a rule to stop. |
 | You want to test it | `hf_experiment_design` | How many runs you need, and what you miss with fewer. |
 | Sources or agents agree | `hf_evidence_graph` | Support that goes in a circle, ten reports with one origin, and what falls when one source is wrong. |
@@ -140,7 +149,7 @@ Mention that video_mem_mb got worse, or repair it.
 | Before you conclude | `hf_science_review`, `hf_discovery_report` | Objections that stay open until there is evidence, and results that were left out. |
 | A mistake was found | `hf_regression_case` | A small case to replay after every change. |
 
-None of them runs an experiment or calls something true. [All 66 tools](docs/tools.md) · [Guide with examples](docs/guide.md) · [From a mistake to a tested idea](docs/discovery.md)
+None of them runs an experiment or calls something true. [All 68 tools](docs/tools.md) · [Guide with examples](docs/guide.md) · [From a mistake to a tested idea](docs/discovery.md)
 
 ## Made for agents that work alone
 

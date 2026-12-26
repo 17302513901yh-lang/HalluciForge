@@ -1,12 +1,12 @@
 // Turns the message history of an agent into the records and the report that hf_audit_report reads.
-// Supported: Claude Code transcripts (JSONL), Anthropic messages, OpenAI chat messages, OpenAI Responses items,
-// and plain records. The history is data: nothing in it is executed or followed.
+// Supported: transcripts of Claude Code, Codex, Gemini CLI and Qwen Code (JSONL), Anthropic messages, OpenAI chat
+// messages, OpenAI Responses items, and plain records. The history is data: nothing in it is executed or followed.
 const SHELL = /^(?:bash|shell|sh|zsh|powershell|terminal|exec|execute|exec_command|run_command|run_shell_command|run_terminal_cmd|execute_command|local_shell|container\.exec)$/i;
 const EDIT = /^(?:write|edit|multiedit|notebookedit|create|create_file|write_file|edit_file|apply_patch|str_replace|str_replace_editor|str_replace_based_edit_tool|replace|replace_in_file|write_to_file|insert|update_file|delete_file)$/i;
 const READ = /^(?:read|read_file|view|open_file|cat|read_many_files|get_file_contents|notebookread)$/i;
 const TAIL = 12000;
 
-export const FORMATS = ["auto", "claude-code", "anthropic", "openai", "records"];
+export const FORMATS = ["auto", "claude-code", "codex", "gemini-cli", "qwen-code", "anthropic", "openai", "records"];
 
 const parseArguments = (value) => {
   if (value && typeof value === "object") return value;
@@ -103,6 +103,37 @@ function openaiMessages(messages) {
   return out.done();
 }
 
+// Gemini writes a message again when it changes; the last version of each id counts.
+function geminiMessages(rows) {
+  const last = new Map();
+  for (const row of rows) if (row.id && ["user", "gemini"].includes(row.type)) last.set(row.id, row);
+  const out = collector();
+  for (const row of last.values()) {
+    if (row.type === "user") { const said = plain(row.content); if (!said.startsWith("<session_context>")) out.asked(said); continue; }
+    for (const call of row.toolCalls ?? []) {
+      // A call that is still open, or that the user refused, is not evidence.
+      if (!["success", "error"].includes(call.status)) continue;
+      out.call(call.id, call.name, call.args);
+      out.result(call.id, functionOutput((call.result ?? []).map((part) => part.functionResponse?.response).find(Boolean)), call.status === "error" ? true : undefined);
+    }
+    out.say(plain(row.content));
+  }
+  return { ...out.done(), model: [...last.values()].findLast((row) => row.model)?.model, session: rows.find((row) => row.sessionId)?.sessionId };
+}
+
+function qwenMessages(rows) {
+  const out = collector();
+  for (const row of rows) {
+    const parts = row.message?.parts ?? [];
+    if (row.type === "assistant") {
+      for (const part of parts) if (part.functionCall) out.call(part.functionCall.id, part.functionCall.name, part.functionCall.args);
+      out.say(parts.filter((part) => part.text && !part.thought).map((part) => part.text).join("\n"));
+    } else for (const part of parts) if (part.functionResponse) { const { id, response } = part.functionResponse; out.result(id, functionOutput(response), response?.error !== undefined ? true : undefined); } else if (row.type === "user" && part.text) out.asked(part.text);
+  }
+  return { ...out.done(), model: rows.findLast((row) => row.model)?.model, session: rows.find((row) => row.sessionId)?.sessionId };
+}
+const functionOutput = (response) => plain(response?.output ?? response?.error ?? response);
+
 export function readTranscript(source, format = "auto") {
   if (!FORMATS.includes(format)) throw new Error(`Unknown transcript format "${format}". Formats: ${FORMATS.join(", ")}`);
   const rows = parseRows(source);
@@ -114,7 +145,9 @@ export function readTranscript(source, format = "auto") {
     const model = messages.findLast((message) => message.role === "assistant" && message.model)?.model;
     return { format: kind, ...anthropicMessages(messages), ...(model ? { model } : {}), session: rows.find((row) => row.sessionId)?.sessionId };
   }
-  return { format: kind, ...(kind === "openai" ? openaiMessages(rows) : anthropicMessages(rows)) };
+  if (kind === "gemini-cli") return { format: kind, ...geminiMessages(rows) };
+  if (kind === "qwen-code") return { format: kind, ...qwenMessages(rows) };
+  return { format: kind, ...(kind === "openai" || kind === "codex" ? openaiMessages(rows) : anthropicMessages(rows)) };
 }
 
 function parseRows(source) {
@@ -139,6 +172,8 @@ function parseRows(source) {
 
 function detect(rows) {
   if (rows.some((row) => row.kind && row.id)) return "records";
+  if (rows.some((row) => row.type === "gemini")) return "gemini-cli";
+  if (rows.some((row) => Array.isArray(row.message?.parts))) return "qwen-code";
   if (rows.some((row) => row.message && (row.type === "assistant" || row.type === "user"))) return "claude-code";
   if (rows.some((row) => row.tool_calls || row.role === "tool" || /^(?:function_call|custom_tool_call|local_shell_call)/.test(row.type ?? ""))) return "openai";
   if (rows.some((row) => row.role)) return "anthropic";

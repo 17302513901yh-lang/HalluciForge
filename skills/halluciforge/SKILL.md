@@ -74,6 +74,7 @@ In the profiles `invent` and `review`, or through `hf_use`.
 - An idea was turned down earlier: `hf_idea_recovery`, with what shows that the obstacle is gone.
 - You want to say that something got faster, smaller or better: `hf_measure_check` with every run, also the odd ones.
 - You cite a paper: `hf_source_check` with the record that you looked up yourself.
+- Evidence from an interview or observation: `hf_finding`, with the exact words. Do not turn it into a number.
 - Before a firm conclusion: `hf_science_review`. An answer without evidence keeps the objection open.
 
 ## When a task takes long

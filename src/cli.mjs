@@ -23,7 +23,9 @@ Pass JSON arguments via stdin.
                                                       list names in a session that turned out not to exist
   halluciforge mine <misses.jsonl> [--existing file]  rank collected misses
   halluciforge replay <cases.jsonl> [--json]          run stored mistakes again, to see what got worse
-  halluciforge hook claude-code                       Stop hook, reads the hook JSON from stdin
+  halluciforge hook claude-code|codex|gemini-cli|qwen-code
+                                                      check the final message of a session; reads the hook JSON from stdin
+  halluciforge hook setup <client>                    print the settings that turn this on; changes nothing
   halluciforge <tool-name> < arguments.json           run one tool
 
 audit, scan, names and measure exit with 1 when they find a problem and 2 when they cannot run.`;
@@ -162,11 +164,18 @@ async function main() {
     return;
   }
   if (mode === "hook") {
-    if (rest[0] !== "claude-code") throw new Error("Supported hook: claude-code");
-    const { stopHook } = await import("./stop-hook.mjs");
+    const { HOOKS, hookSettings, stopHook } = await import("./stop-hook.mjs");
+    const setup = rest[0] === "setup";
+    const client = setup ? rest[1] : rest[0];
+    if (!Object.hasOwn(HOOKS, client ?? "")) throw new Error(`Supported hooks: ${Object.keys(HOOKS).join(", ")}`);
+    if (setup) {
+      console.error(`Put this in ${HOOKS[client].file}, next to what is there already:`);
+      console.log(JSON.stringify(hookSettings(client, /[\\/]_npx[\\/]/.test(process.argv[1]) ? `npx -y halluciforge@${manifest.version}` : `node ${JSON.stringify(process.argv[1])}`), null, 2));
+      return;
+    }
     let input = null;
     try { input = JSON.parse(await stdin()); } catch { return; }
-    const out = stopHook(input, process.env.HALLUCIFORGE_HOOK ?? "block");
+    const out = stopHook(input, process.env.HALLUCIFORGE_HOOK ?? "block", client);
     if (out) write(out);
     return;
   }

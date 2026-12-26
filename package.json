@@ -1,7 +1,7 @@
 {
   "name": "halluciforge",
   "mcpName": "io.github.laaielichter/halluciforge",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Checks what an AI agent claims against what really happened, and turns what it invented into testable ideas. Local, no model, no network.",
   "keywords": [
     "ai-agents",
@@ -37,7 +37,8 @@
     "test": "node --test",
     "benchmark": "node bench/synthetic.mjs && node bench/report-audit.mjs && node bench/controlled.mjs",
     "pack:check": "node scripts/check-package.mjs",
-    "mcp:check": "node scripts/check-mcp-clients.mjs"
+    "mcp:check": "node scripts/check-mcp-clients.mjs",
+    "hooks:check": "node scripts/check-hooks.mjs"
   },
   "files": [
     "src/agent-catalog.mjs",
@@ -55,6 +56,7 @@
     "src/evidence-links.mjs",
     "src/execution-record.mjs",
     "src/experiment-register.mjs",
+    "src/findings.mjs",
     "src/handoff-check.mjs",
     "src/hypothesis-tree.mjs",
     "src/idea-catalog.mjs",

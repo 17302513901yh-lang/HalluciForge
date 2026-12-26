@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
+
+The check on the final message now also works in Codex, Gemini CLI and Qwen Code. That matters because agents hardly use a checking tool by themselves.
+
+### Added
+
+- `halluciforge hook codex`, `gemini-cli` and `qwen-code`, and `halluciforge hook setup <client>`, which prints the settings and changes nothing.
+- `audit` and `misses` read the logs of Codex, Gemini CLI and Qwen Code.
+- `scripts/check-hooks.mjs` runs the real clients against fixed answers, without an account.
+- `hf_finding` records interviews and observations in words, without making a score of them. Closes #47.
+- `hf_migrate` converts dossiers between version 1 and 2, keeps unknown fields and refuses to lose evidence. Closes #46.
+- Benchmarks for [finding the real cause](docs/benchmarks.md#looking-for-the-real-cause) (#49) and for [using a correction in another field](docs/benchmarks.md#a-correction-from-one-field-in-another) (#51).
+
+### Changed
+
+- Dossiers with findings have `schemaVersion` 2. Version 1 stays valid and is still what `hf_capture` makes.
+
+### Fixed
+
+- The random generator behind the published numbers of the measurement check repeated itself. The numbers were made again and hardly changed; "at most 5% false alarms" became "around 5%".
+
+### Measured
 
 - Agents were compared with and without HalluciForge on ten small tasks. [There was no difference](docs/benchmarks.md#do-agents-do-better-with-it), and the README says so.
 
