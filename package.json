@@ -37,7 +37,8 @@
     "test": "node --test",
     "benchmark": "node bench/synthetic.mjs && node bench/report-audit.mjs && node bench/controlled.mjs",
     "pack:check": "node scripts/check-package.mjs",
-    "mcp:check": "node scripts/check-mcp-clients.mjs"
+    "mcp:check": "node scripts/check-mcp-clients.mjs",
+    "hooks:check": "node scripts/check-hooks.mjs"
   },
   "files": [
     "src/agent-catalog.mjs",
@@ -55,6 +56,7 @@
     "src/evidence-links.mjs",
     "src/execution-record.mjs",
     "src/experiment-register.mjs",
+    "src/findings.mjs",
     "src/handoff-check.mjs",
     "src/hypothesis-tree.mjs",
     "src/idea-catalog.mjs",

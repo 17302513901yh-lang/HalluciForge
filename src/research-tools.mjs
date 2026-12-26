@@ -3,6 +3,7 @@ import { discoveryReport } from "./discovery-report.mjs";
 import { EDGE_KINDS, evidenceGraph, NODE_KINDS } from "./evidence-graph.mjs";
 import { hypothesisTree, STEP_KINDS } from "./hypothesis-tree.mjs";
 import { ideaDefinitions } from "./idea-catalog.mjs";
+import { findingDefinitions } from "./findings.mjs";
 import { reviewDefinitions } from "./review-catalog.mjs";
 import { informationValue } from "./information-value.mjs";
 import { regressionCase, REPLAYABLE } from "./regression-case.mjs";
@@ -96,6 +97,7 @@ export const researchTools = advertise(DEFINITIONS);
 export const agentTools = advertise(agentDefinitions);
 export const ideaTools = advertise(ideaDefinitions);
 export const reviewTools = advertise(reviewDefinitions);
+export const findingTools = advertise(findingDefinitions);
 export const isResearchTool = (name) => byName.has(name);
 
 // "run" is the shared dispatcher, for the tool that replays other tools.
