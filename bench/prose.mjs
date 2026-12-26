@@ -7,10 +7,10 @@ export const digestProse = () => createHash("sha256").update(JSON.stringify(PROS
 
 if (process.argv[1]?.replace(/\\/g, "/").endsWith("bench/prose.mjs")) {
   const out = { sha256: digestProse() };
-  for (const part of ["dev", "eval"]) {
+  for (const part of ["dev", "eval", "second"]) {
     out[part] = scoreReportCases(proseCases(part));
-    // Reading the mistakes of the eval part turns it into a dev part.
-    if (part === "eval" || !process.argv.includes("--mistakes")) { delete out[part].misses; delete out[part].alarms; }
+    // Reading the mistakes of the last part turns it into a dev part.
+    if (part === "second" || !process.argv.includes("--mistakes")) { delete out[part].misses; delete out[part].alarms; }
   }
   console.log(JSON.stringify(out, null, 1));
 }
