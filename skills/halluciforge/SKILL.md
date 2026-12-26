@@ -64,6 +64,16 @@ These six tools are in the profile `research`; without them in your tool list, u
 - Before you conclude: `hf_discovery_report`. Report every planned test, also the disappointing ones.
 - A mistake was proven: `hf_regression_case`, so that it can be replayed.
 
+## When you work out an idea or a test
+
+In the profile `invent`, or through `hf_use`.
+
+- Before you build: `hf_prototype_plan`. Answer its open questions; it gives no permission to build.
+- Before you measure: `hf_experiment_design`. Say it when you ran fewer than it asks for.
+- After something failed: `hf_negative_result` with the setup of every attempt, before you try again.
+- An idea was turned down earlier: `hf_idea_recovery`, with what shows that the obstacle is gone.
+- Not sure which tool: `hf_route` with `need` in plain words.
+
 ## Without MCP
 
 `node src/cli.mjs <tool-name> < arguments.json` runs any tool. `node src/cli.mjs tools --format openai` (or `anthropic`, `gemini`, `prompt`) prints the tool list for your model.

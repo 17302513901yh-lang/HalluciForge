@@ -7,7 +7,7 @@ git clone https://github.com/laaielichter/HalluciForge
 node HalluciForge/src/cli.mjs tools --tools essential
 ```
 
-`--tools compact` offers three: `hf_audit_report`, `hf_route` to find a tool for a need in plain words, and `hf_use` to call it. That costs about 1,700 tokens instead of about 21,700 for the whole list (counted as four characters per token). `--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `agent` the thirteen for long tasks, memory and drafts, `research` the six [tools for research](discovery.md) and the dossier, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same.
+`--tools compact` offers three: `hf_audit_report`, `hf_route` to find a tool for a need in plain words, and `hf_use` to call it. That costs about 1,700 tokens instead of about 26,000 for the whole list (counted as four characters per token). `--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `agent` the thirteen for long tasks, memory and drafts, `invent` the fourteen for working out ideas and experiments, `research` the six [tools for research](discovery.md) and the dossier, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same. [All tools and profiles](tools.md).
 
 ## What was tested
 

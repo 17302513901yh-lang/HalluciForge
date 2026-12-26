@@ -30,9 +30,20 @@ node examples/invention.mjs
 | Is this odd result a discovery? | `hf_unexpected_result` | That it is one. At most it becomes a question. |
 | What did we believe before, and why did it change? | `hf_hypothesis_tree` | Who changed it. |
 | Did we do this round of research properly? | `hf_discovery_report` | That the conclusion is true. |
+| Which existing things does this invented name mix? | `hf_creative_error` | That the mix is useful. |
+| Can parts from different fields do this together? | `hf_recombine` | That they work together outside the paper. |
+| What would have to change to make it possible? | `hf_counterfactual` | That it is worth it. |
+| Which idea first? | `hf_opportunity_rank` | That anyone wants it. |
+| What is the smallest version, and when do we stop? | `hf_prototype_plan` | That you may build it. |
+| We turned this down before. Is that still right? | `hf_idea_recovery` | That the idea is good now. |
+| How many runs do I need? | `hf_experiment_design` | That your estimate of the spread is right. |
+| What do we not know yet? | `hf_research_gap` | That nobody else knows it. |
+| Why does it keep failing? | `hf_negative_result` | What the cause is. |
+| Does the result come back? | `hf_replicate_plan` | That both are free of the same mistake. |
+| Why do these studies differ? | `hf_research_compare` | Which one is right. |
 | How do we stop this mistake from coming back? | `hf_regression_case`, `halluciforge replay` | Anything about cases you did not store. |
 
-`--tools research` offers the six tools for this part together with the hypothesis dossier. `hf_route` knows the goals `trace_evidence`, `next_check`, `surprise`, `revise`, `discover` and `learn`.
+`--tools invent` offers the tools for ideas and experiments. `--tools research` offers the six tools for this part together with the hypothesis dossier. `hf_route` knows the goals `trace_evidence`, `next_check`, `surprise`, `revise`, `discover` and `learn`.
 
 ## Keep the history of an idea
 
@@ -51,6 +62,16 @@ JSON
 The answer flags `h2` with `rescued_without_new_prediction`: the idea was changed to survive a bad result, and nothing could now speak against it. The counterevidence `k1` moves along to `h2`. Pass the returned `history` with the next steps. When somebody edits an old step, the next call refuses the history and names the step.
 
 A retracted idea can come back with `restore`, when you say which condition has changed.
+
+## Design the test before you run it
+
+```sh
+echo '{"id":"menu-fade","hypothesis":"A fade makes the menu feel less abrupt","groups":["cut","fade"],
+"outcome":{"name":"score","unit":"points","better":"higher"},"smallestEffect":1,"baseline":{"spread":2},"maxPerGroup":20}' \
+  | node src/cli.mjs hf_experiment_design
+```
+
+This says that 64 people per group are needed to find a difference of one point, and that with 20 you would find it in about a third of the cases. So "no difference" with 20 people says little. The result holds the order of the runs, the stop rules and a test that fits `hf_plan`.
 
 ## Sort surprises
 
