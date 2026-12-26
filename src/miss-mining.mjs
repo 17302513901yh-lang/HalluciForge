@@ -19,7 +19,7 @@ const VERBS = [
 ];
 const CANON = new Map(VERBS.flatMap((group) => group.map((word) => [word, group[0]])));
 const NOISE = new Set(["the", "a", "an", "of", "for", "by", "with", "sync", "async", "do", "my"]);
-const canon = (name) => [...new Set(nameTokens(name).filter((token) => !NOISE.has(token)).map((token) => CANON.get(token) ?? singular(token)))].sort();
+export const canon = (name) => [...new Set(nameTokens(name).filter((token) => !NOISE.has(token)).map((token) => CANON.get(token) ?? singular(token)))].sort();
 const singular = (token) => (token.length > 3 && token.endsWith("s") && !token.endsWith("ss") ? token.slice(0, -1) : token);
 
 // The part of a name that says what it does: fade_out in AudioStreamPlayer.fade_out, --fix-all in "eslint --fix-all".
@@ -118,7 +118,7 @@ function bestTarget(cluster, purposes, targets) {
 }
 
 // Which existing names together cover the words of the missing one: the start of an answer to "can this be built?".
-function existingParts(cluster, targets) {
+export function existingParts(cluster, targets) {
   let open = canon(member(cluster.name));
   const use = [];
   while (open.length && use.length < 4) {

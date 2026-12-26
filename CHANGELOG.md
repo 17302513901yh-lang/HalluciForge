@@ -5,10 +5,16 @@
 ### Added
 
 - Thirteen tools for agents that work long or together: `hf_self_review` (ten questions about a draft), `hf_context_drift`, `hf_requirement_trace`, `hf_silent_failure`, `hf_memory_audit`, `hf_temporal_check`, `hf_claim_trace`, `hf_claim_extract`, `hf_evidence_gap`, `hf_contradiction`, `hf_numeric_check`, `hf_assumption_map` and `hf_bias_check`.
+- Eleven tools that work ideas out and test them: `hf_recombine`, `hf_counterfactual`, `hf_creative_error`, `hf_opportunity_rank`, `hf_prototype_plan`, `hf_idea_recovery`, `hf_experiment_design` (with the number of runs that an effect needs), `hf_research_gap`, `hf_negative_result`, `hf_replicate_plan` and `hf_research_compare`. In the profile `invent`.
+- [A page with every tool](docs/tools.md), made from the catalogue and checked by a test.
 - `hf_route` finds a tool for a need in plain words, and `hf_use` calls any tool. With `--tools compact` an agent starts with three tools and can still reach all of them.
 - Other names for existing tools, such as `hf_handoff_diff` for `hf_check_handoff`, work when called and stay out of the list.
 - `unresolvedSteps` in `hf_audit_report`: a step that failed and was never repaired, when the report admits no failure. It does not depend on how the report is worded.
 - Rules for free prose: comparisons ("uses less memory"), equality, limits ("stays below 16 ms"), "every row has", "the crash is gone", "a test proves it" and counted things. [Measured on new sentences they help little](docs/benchmarks.md#free-english-prose).
+
+### Changed
+
+- The goals `combine`, `plan_build`, `design_test` and `repeat` in `hf_route`.
 
 ### Fixed
 

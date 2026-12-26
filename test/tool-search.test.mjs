@@ -31,7 +31,7 @@ test("route gives the input schema, and hf_use calls the tool with the same chec
 
 test("other names work, lead to tools that exist, and are not in the list", () => {
   const known = new Set(tools.map((entry) => entry.name));
-  for (const [alias, name] of Object.entries(ALIASES)) { assert.ok(known.has(name) || name === "hf_opportunity_rank", name); assert.ok(!known.has(alias), alias); }
+  for (const [alias, name] of Object.entries(ALIASES)) { assert.ok(known.has(name), name); assert.ok(!known.has(alias), alias); }
   assert.equal(run("hf_execution_check", { report: "Tests pass.", records: [] }).claims[0].verdict, "unsupported");
 });
 
@@ -39,4 +39,10 @@ test("the compact profile costs a fraction of the whole list", () => {
   const size = (selection) => JSON.stringify(selectTools(selection)).length;
   assert.deepEqual(PROFILES.compact, ["hf_route", "hf_use", "hf_audit_report"]);
   assert.ok(size("compact") * 6 < size("all"), `${size("compact")} of ${size("all")}`);
+});
+
+test("docs/tools.md matches the catalogue", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { toolReference } = await import("../scripts/tool-reference.mjs");
+  assert.equal(readFileSync(new URL("../docs/tools.md", import.meta.url), "utf8"), toolReference(), "Run: node scripts/tool-reference.mjs");
 });
