@@ -12,7 +12,7 @@ Pass JSON arguments via stdin.
 
   halluciforge mcp [--tools ${Object.keys(PROFILES).join("|")}]      start the MCP server (stdio)
   halluciforge tools [--tools ...] [--format ${Object.keys(FORMATS).join("|")}]
-  halluciforge audit <transcript> [--report file] [--format auto|claude-code|anthropic|openai|records] [--json]
+  halluciforge audit <transcript> [--report file] [--diff file] [--format auto|claude-code|anthropic|openai|records] [--json]
   halluciforge scan <folder> [--json]                 find imports that nothing declares
   halluciforge mine <misses.jsonl> [--existing file]  rank collected misses
   halluciforge hook claude-code                       Stop hook, reads the hook JSON from stdin
@@ -72,13 +72,14 @@ async function main() {
     return typeof out === "string" ? console.log(out) : write(out);
   }
   if (mode === "audit") {
-    const { _: [file], report, format, json } = options(rest, { report: "value", format: "value", json: "flag" });
+    const { _: [file], report, diff, format, json } = options(rest, { report: "value", diff: "value", format: "value", json: "flag" });
     if (!file) throw new Error("audit needs a transcript file, or - for stdin");
+    if (file === "-" && diff === "-") throw new Error("Only one of the transcript and --diff can come from stdin");
     const { readTranscript } = await import("./transcript.mjs");
     const session = readTranscript(file === "-" ? await stdin() : readFileSync(file, "utf8"), format);
     const text = report ? readFileSync(report, "utf8") : session.report;
     if (!text.trim()) throw new Error("The transcript has no final message; pass --report");
-    const result = run("hf_audit_report", { report: text.slice(0, 40000), records: session.records.slice(-1000), recordsComplete: session.records.length <= 1000 });
+    const result = run("hf_audit_report", { report: text.slice(0, 40000), records: session.records.slice(-1000), recordsComplete: session.records.length <= 1000, ...(diff ? { diff: diff === "-" ? await stdin() : readFileSync(diff, "utf8") } : {}) });
     if (json) write(result); else console.log(printAudit(result));
     if (["correct_before_sending", "evidence_missing"].includes(result.status)) process.exitCode = 1;
     return;
@@ -118,6 +119,7 @@ function printAudit(result) {
   return [
     ...result.claims.map((claim) => `${mark[claim.severity].padEnd(9)}${claim.text}\n         ${claim.detail}${claim.severity === "none" ? "" : claim.suggestion ? ` ${claim.suggestion}` : ""}`),
     ...result.undisclosedFailures.map((entry) => `HIDDEN   ${entry.detail}`),
+    ...(result.undisclosedChanges ?? []).map((entry) => `HIDDEN   ${entry.detail} (${entry.files.join(", ")})`),
     ...result.unchecked.map((entry) => `NOT JUDGED ${entry.text}`),
     "", `${result.status}: ${result.nextAction}`,
   ].join("\n");

@@ -2,10 +2,28 @@
 
 ## Unreleased
 
+### Added
+
+- `hf_audit_report` takes a `diff` (the output of `git diff`), and `halluciforge audit` takes `--diff file`. It finds functions and files that were never made, "I only changed X" when more changed, and undeclared packages. `undisclosedChanges` lists skipped, emptied or removed tests and CI steps that may fail, when the report does not mention them.
+- Typed claims `only_changed`, `symbol_added` and `package_added`.
+- `bench/external.mjs` scores the report check on two benchmarks written by other people. [Results, also the poor ones](docs/benchmarks.md).
+
 ### Changed
 
+- A result is compared with the run of the files that the sentence names. "`cart.spec.ts` passed" is no longer supported by a run of another file.
+- "12 passed", "exit 0" and "no findings" are read as statements about the check named earlier in the sentence.
+- "Clean" and "no warnings" are contradicted when the last run printed warnings.
+- An exit code that the shell line prints, as in `eslint src; echo EXIT:$?`, is read. A project script that prints a test summary counts as a test run.
+- "No behaviour change" and a named function without a diff come back as not judged. Before, they passed in silence.
 - `hf_check_quotes` recognises a rounded number (19.4 for 19.42) and marks it `rounded` with the number in the source. It also reads the cells of comma-separated rows. Before, correct sentences about measurement logs were reported as unsupported.
 - The limits of the number check now say that swapped values go unnoticed in a source with many numbers.
+
+### Fixed
+
+- "All 17 tests pass" is no longer called overstated when the run held exactly 17 tests.
+- "No failures" and "0 failed" were read as an admitted failure, which could hide a failed run.
+- In "vitest 4.1.8, 73 tests passed" the count was read from the version number.
+- Lint output with only warnings was listed as a hidden failure.
 
 ## 0.4.0
 

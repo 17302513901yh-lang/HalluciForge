@@ -12,6 +12,8 @@ The tools compare your words with material you supply. They run locally, cost no
 Call `hf_audit_report` with your draft message and the steps you took, oldest first.
 
 - Give every shell command with its exit code and the last lines of its output, and every file you wrote or read.
+- Changed code? Also pass the output of `git diff HEAD` as `diff`, after `git add -N .` for new files. It shows functions that you name but did not add, other files that changed, and tests or CI steps that were weakened.
+- Mention everything in `undisclosedChanges`, or undo it.
 - Fix each `contradicted` and `stale` item: correct the sentence, or run the check again.
 - For `unsupported` and `overstated`, run the missing check or say plainly that you did not.
 - Look at `unchecked`. Those sentences were not judged. Pass the important ones again as typed `claims`.

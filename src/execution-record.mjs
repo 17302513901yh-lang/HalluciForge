@@ -34,7 +34,7 @@ const TOOL_ACTIONS = {
 
 const FAIL_MARKS = [
   /^\s*(?:FAIL|FAILED|ERROR)\b/m, /^--- FAIL/m, /\berror TS\d+/, /^error(?:\[E\d+\])?:/m, /\bnpm (?:ERR!|error)\b/, /Traceback \(most recent call last\)/,
-  /\bpanicked at\b/, /\bBUILD FAILED\b/i, /\bcompilation (?:failed|error)/i, /\bfatal:/, /! \[(?:remote )?rejected\]/, /\bSegmentation fault\b/, /✖ [1-9]\d* problems?/,
+  /\bpanicked at\b/, /\bBUILD FAILED\b/i, /\bcompilation (?:failed|error)/i, /\bfatal:/, /! \[(?:remote )?rejected\]/, /\bSegmentation fault\b/, /✖ [1-9]\d* problems? \((?!0 errors)/, /✖ [1-9]\d* problems?(?! \()/,
   /\bFound [1-9]\d* errors?\b/, /\b[1-9]\d* errors? generated\b/, /\bcommand not found\b/, /\bAssertionError\b/, /\bfailed to (?:push|build|compile|deploy)\b/i,
 ];
 export const showsFailure = (output) => FAIL_MARKS.some((mark) => mark.test(output));
@@ -43,6 +43,13 @@ const PASS_MARKS = [
   /^ok\s+\S+/m, /\bBUILD SUCCESS(?:FUL)?\b/i, /\bbuild succeeded\b/i, /\bsuccess: no issues found\b/i, /\ball checks passed\b/i, /\b0 errors?\b/, /\bcompiled successfully\b/i,
   /\bbuilt in \d/i, /\bFinished\b.*\bprofile\b/, /\bpassed\b/i,
 ];
+
+// Warnings that a check printed: from its own summary, or the lines that start as one.
+export function warningCount(output) {
+  const summary = [...output.matchAll(/\b(\d+) warnings?\b/g)].at(-1);
+  if (summary) return Number(summary[1]);
+  return (output.match(/^(?:.*?:\d+:?\d*:?\s+|\s*\d+:\d+\s+)?warning\b(?=[:\s\[])/gim) ?? []).length;
+}
 
 const sum = (output, pattern) => {
   let total = null;
@@ -118,6 +125,9 @@ export function shellSegments(command) {
 
 const stripQuoted = (value) => value.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, '""');
 
+const SETUP = /^(?:cd|export|source|\.|set|mkdir|[A-Z_]+=)/;
+const PRINTS = /^(?:echo|printf|cat|grep|rg|sed|awk|man|which|type|less|head|tail)\b/;
+
 function segmentRuns(command, table) {
   const segments = shellSegments(command);
   const pipefail = /\bset\s+-\S*o\s+pipefail\b|\bset\s+-[a-z]*e[a-z]*o\s+pipefail\b|\bpipefail\b/.test(command);
@@ -125,18 +135,37 @@ function segmentRuns(command, table) {
   segments.forEach((segment, index) => {
     const bare = stripQuoted(segment.text);
     // Printing, searching or describing a command is not running it.
-    if (/^(?:echo|printf|cat|grep|rg|sed|awk|man|which|type|less|head|tail)\b/.test(bare)) return;
+    if (PRINTS.test(bare)) return;
     for (const [name, pattern] of Object.entries(table)) {
       if (!pattern.test(bare)) continue;
       const rest = segments.slice(index);
       // The recorded exit code belongs to this segment only if nothing after it can replace it.
       const masked = rest.slice(0, -1).some((part) => part.next === ";" || part.next === "&" || part.next === "||" || (part.next === "|" && !pipefail));
       // In "lint && test" a non-zero exit does not say which part failed.
-      const shared = segments.filter((part) => !/^(?:cd|export|source|\.|set|mkdir|[A-Z_]+=)/.test(part.text)).length > 1;
-      found.push({ name, text: segment.text, masked, shared });
+      const shared = segments.filter((part) => !SETUP.test(part.text)).length > 1;
+      found.push({ name, text: segment.text, masked, shared, marker: exitMarker(segments, index) });
     }
   });
   return found;
+}
+
+// "eslint src; echo LINT_EXIT:$?" prints the exit code that the shell line then hides. Returns the text before it.
+function exitMarker(segments, index) {
+  let at = index;
+  while (segments[at].next === "&&") at += 1;
+  const echo = [";", "||"].includes(segments[at].next) ? /^echo\s+["']?([^"'$]*)\$\?/.exec(segments[at + 1]?.text ?? "") : null;
+  if (!echo) return null;
+  // In "lint && test; echo $?" a failure does not say which part failed.
+  let first = index;
+  while (first > 0 && segments[first - 1].next === "&&") first -= 1;
+  return { text: echo[1].trim(), alone: segments.slice(first, at + 1).filter((part) => !SETUP.test(part.text)).length === 1 };
+}
+
+function markedExit(output, marker) {
+  if (!marker?.text) return null;
+  const found = [...output.matchAll(new RegExp(`${marker.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*(\\d{1,3})\\b`, "g"))];
+  // Two markers with the same text in one output cannot be told apart.
+  return new Set(found.map((match) => match[1])).size === 1 ? Number(found[0][1]) : null;
 }
 
 const exitOf = (record) => (record.exitCode !== undefined ? record.exitCode : record.ok === undefined ? null : record.ok ? 0 : 1);
@@ -145,6 +174,9 @@ function outcome(record, run, stats) {
   const exit = exitOf(record);
   const output = record.output ?? "";
   if (stats?.failed > 0) return "fail";
+  const marked = markedExit(output, run.marker);
+  if (marked === 0) return "pass";
+  if (marked !== null && run.marker.alone) return "fail";
   if (exit !== null && exit !== 0) return !run.shared ? "fail" : stats?.passed > 0 ? "pass" : "unknown";
   if (exit === 0 && !run.masked) return "pass";
   if (FAIL_MARKS.some((mark) => mark.test(output))) return "fail";
@@ -202,7 +234,17 @@ export function readRecords(records) {
     for (const path of writtenPaths(record.command)) edits.push({ at, id: record.id, path, viaCommand: true });
     for (const run of segmentRuns(command, CHECKS)) {
       const stats = run.name === "test" ? testStats(record.output ?? "") : null;
-      checks.push({ at, id: record.id, kind: run.name, text: run.text, masked: run.masked, stats, outcome: outcome(record, run, stats), filtered: run.name === "test" && isFiltered(run, record) });
+      checks.push({ at, id: record.id, kind: run.name, text: run.text, masked: run.masked, stats, warnings: warningCount(record.output ?? ""), outcome: outcome(record, run, stats), filtered: run.name === "test" && isFiltered(run, record) });
+    }
+    // A script of the project can run the tests under any name; its output gives it away.
+    if (!checks.some((run) => run.at === at && run.kind === "test")) {
+      const stats = testStats(record.output ?? "");
+      const segments = shellSegments(command);
+      const runner = segments.find((segment) => !PRINTS.test(segment.text) && !/^(?:cd|export|source|\.|set|mkdir|git)\b/.test(segment.text));
+      if (stats?.total && runner && !segments.some((segment) => PRINTS.test(segment.text) && !/^(?:echo|printf|head|tail)\b/.test(segment.text))) {
+        const run = { name: "test", text: runner.text, masked: segments.length > 1, shared: segments.length > 1 };
+        checks.push({ at, id: record.id, kind: "test", text: runner.text, masked: run.masked, stats, warnings: 0, outcome: outcome(record, run, stats), filtered: isFiltered(run, record) });
+      }
     }
     for (const run of segmentRuns(command, ACTIONS))
       actions.push({ at, id: record.id, kind: run.name, text: run.text, output: record.output ?? "", outcome: outcome(record, run, null) });
