@@ -5,7 +5,7 @@ import { assertUnique } from "./schema.mjs";
 export const REPLAYABLE = ["hf_audit_report", "hf_check_quotes", "hf_check_calls", "hf_check_refs", "hf_check_handoff"];
 
 // One answer per labelled item: flagged, open (not judged) or clear, and the reason for it.
-const answers = (tool, args, labels, run) => judged(tool, args, labels, run).map(([answer]) => answer);
+export const answers = (tool, args, labels, run) => judged(tool, args, labels, run).map(([answer]) => answer);
 function judged(tool, args, labels, run) {
   const result = run(tool, args);
   const byText = tool === "hf_audit_report";
