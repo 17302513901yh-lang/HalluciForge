@@ -31,11 +31,14 @@ Text-only map of HalluciForge 0.5.0, checked against the files in `src/`. All en
  │    ├─ hf_evidence_graph ► src/evidence-graph.mjs   └─ hf_information_value ► src/information-value.mjs
  │    ├─ hf_hypothesis_tree ► src/hypothesis-tree.mjs  └─ hf_unexpected_result ► src/unexpected-result.mjs
  │    └─ hf_discovery_report ► src/discovery-report.mjs  └─ hf_regression_case ► src/regression-case.mjs (replays the checks through run)
+ ├─ agent ──────────────────► src/agent-catalog.mjs  (schemas) ► src/agent-tools.mjs, src/statement-tools.mjs
+ ├─ hf_route with a need ───► src/tool-search.mjs     hf_use calls any tool through the same run()
+ ├─ other names for a tool ─► src/tool-names.mjs
  └─ any other name ───────────► src/innovation.mjs  runInnovation()
                                 ├─ hf_epistemic_split ► src/epistemic-split.mjs
                                 └─ hf_provenance links ► src/evidence-links.mjs
 
- src/tools.mjs: 8 core + 13 innovation + 9 check and idea + 6 research schemas = 36 tools, and the --tools profiles
+ src/tools.mjs: 8 core + 13 innovation + 9 check and idea + 6 research + 13 agent schemas + hf_use = 50 tools, and the --tools profiles
  src/paired-summary.mjs: internal helper for bench/frozen-pairs.mjs, not a tool
 ```
 
@@ -50,7 +53,7 @@ Text-only map of HalluciForge 0.5.0, checked against the files in `src/`. All en
 ## Check it yourself
 
 ```sh
-node src/cli.mjs tools | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).length))'   # 36
+node src/cli.mjs tools | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).length))'   # 50
 echo '{"id":"h1","domain":"education","observation":"long practice sessions","claim":"shorter sessions improve completion","proposer":"researcher"}' | node src/cli.mjs hf_capture
 node -e 'import("./src/core.mjs").then(m=>console.log(Object.keys(m)))'   # [ 'run' ]
 npm test

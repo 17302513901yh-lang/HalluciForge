@@ -39,6 +39,8 @@
     "mcp:check": "node scripts/check-mcp-clients.mjs"
   },
   "files": [
+    "src/agent-catalog.mjs",
+    "src/agent-tools.mjs",
     "src/call-check.mjs",
     "src/claim-gate.mjs",
     "src/cli.mjs",
@@ -71,9 +73,12 @@
     "src/research-tools.mjs",
     "src/schema.mjs",
     "src/source-evidence.mjs",
+    "src/statement-tools.mjs",
     "src/stop-hook.mjs",
     "src/text.mjs",
     "src/tool-formats.mjs",
+    "src/tool-names.mjs",
+    "src/tool-search.mjs",
     "src/tools.mjs",
     "src/transcript.mjs",
     "src/unexpected-result.mjs"

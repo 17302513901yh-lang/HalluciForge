@@ -1,3 +1,4 @@
+import { agentDefinitions } from "./agent-catalog.mjs";
 import { discoveryReport } from "./discovery-report.mjs";
 import { EDGE_KINDS, evidenceGraph, NODE_KINDS } from "./evidence-graph.mjs";
 import { hypothesisTree, STEP_KINDS } from "./hypothesis-tree.mjs";
@@ -87,8 +88,10 @@ const DEFINITIONS = [
   },
 ];
 
-const byName = new Map(DEFINITIONS.map((entry) => [entry.name, entry]));
-export const researchTools = DEFINITIONS.map(({ name, title, description, schema }) => ({ name, title, description, inputSchema: schema, annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
+const byName = new Map([...DEFINITIONS, ...agentDefinitions].map((entry) => [entry.name, entry]));
+const advertise = (definitions) => definitions.map(({ name, title, description, schema }) => ({ name, title, description, inputSchema: schema, annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
+export const researchTools = advertise(DEFINITIONS);
+export const agentTools = advertise(agentDefinitions);
 export const isResearchTool = (name) => byName.has(name);
 
 // "run" is the shared dispatcher, for the tool that replays other tools.
