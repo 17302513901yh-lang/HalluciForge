@@ -7,6 +7,10 @@
 - `hf_audit_report` takes a `diff` (the output of `git diff`), and `halluciforge audit` takes `--diff file`. It finds functions and files that were never made, "I only changed X" when more changed, and undeclared packages. `undisclosedChanges` lists skipped, emptied or removed tests and CI steps that may fail, when the report does not mention them.
 - `hf_mine` takes whole `sessions`, and `halluciforge misses` lists the functions, options, tools, commands and packages in a session that turned out not to exist. Shared causes are shown, such as a name that the agent had read first, and existing parts that cover a missing name.
 - Decision `fix_source` in `hf_mine`: the name came from the text that agents read, so correct the text.
+- `hf_evidence_graph` traces a conclusion back to its sources, observations and experiments. It finds circular support, many reports with one origin, conclusions that hold only under an assumption, and what falls when one source is wrong or retracted.
+- `hf_information_value` ranks possible checks by the uncertainty they remove for their cost. It shows checks that come out the same either way and checks that cannot change a decision.
+- `hf_group_answers` counts how many agreeing answers are separate. Answers that share a model, a source, a text, or that had seen each other count once.
+- The tool profile `research`, and the goals `trace_evidence` and `next_check` in `hf_route`.
 - Typed claims `only_changed`, `symbol_added` and `package_added`.
 - `bench/external.mjs` scores the report check on two benchmarks written by other people. [Results, also the poor ones](docs/benchmarks.md).
 

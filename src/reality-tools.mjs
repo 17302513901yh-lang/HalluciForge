@@ -97,9 +97,9 @@ const DEFINITIONS = [
   },
   {
     name: "hf_group_answers", group: "check", title: "Compare repeated answers",
-    description: "Group several answers to the same question, from one model or many. Scattered answers warn of guessing. Agreement is reported as repeatability, never as truth, because models can share the same invention. Works with every LLM; needs no token probabilities.",
+    description: "Group several answers to the same question, from one model or many. Scattered answers warn of guessing. Agreement is reported as repeatability, never as truth, because models can share the same invention. Shows how many of the agreeing answers are separate, given their models, sources and who had seen whom. Works with every LLM; needs no token probabilities.",
     schema: object({
-      samples: list(object({ id: id(), answer: text(8000), model: text(100) }, ["id", "answer"]), 2, 50),
+      samples: list(object({ id: id(), answer: text(8000), model: text(100), sources: list(text(500), 0, 20, "What this answer relied on."), basedOn: list(id(), 0, 20, "Samples that this one had seen.") }, ["id", "answer"]), 2, 50),
       items: list(object({ sampleId: id(), name: text(300) }), 1, 1000, "For list answers: every item with the sample it came from."),
     }, ["samples"]),
     run: groupAnswers,

@@ -5,6 +5,8 @@ import { excerpt, fold, jaccard, numbers, round, sameNumber, words } from "./tex
 // because models trained on similar data can share the same invention.
 export function groupAnswers({ samples, items }) {
   assertUnique(samples, "sample");
+  const ids = new Set(samples.map((sample) => sample.id));
+  for (const sample of samples) for (const id of sample.basedOn ?? []) if (!ids.has(id)) throw new Error(`Sample "${sample.id}" is based on unknown sample "${id}"`);
   const groups = [];
   for (const sample of samples) {
     const home = groups.find((group) => sameAnswer(group.samples[0].answer, sample.answer));
@@ -24,7 +26,7 @@ export function groupAnswers({ samples, items }) {
     models,
     largestShare: share,
     spread,
-    groups: groups.map((group) => ({ answer: excerpt(group.samples[0].answer, 200), count: group.samples.length, sampleIds: group.samples.map((sample) => sample.id), models: [...new Set(group.samples.map((sample) => sample.model).filter(Boolean))].sort() })),
+    groups: groups.map((group) => ({ answer: excerpt(group.samples[0].answer, 200), count: group.samples.length, sampleIds: group.samples.map((sample) => sample.id), models: [...new Set(group.samples.map((sample) => sample.model).filter(Boolean))].sort(), ...independence(group.samples, samples) })),
     verified: false,
   };
   if (items) output.items = groupItems(items, samples);
@@ -34,8 +36,34 @@ export function groupAnswers({ samples, items }) {
     leaning: "Check the largest group against a source before using it, and look at why the others differ.",
     scattered: "Do not state any of these as fact. Look the answer up, or use the variants as ideas through hf_forge.",
   }[status];
-  output.limitations = ["Agreement measures repeatability, not truth. Different models can repeat the same invented name.", "Long answers are grouped by wording. Ask for short answers, or pass items, for a sharper comparison."];
+  const top = output.groups[0];
+  if (status !== "scattered" && top.count > 1 && top.independent === 1) output.nextAction = `The ${top.count} answers that agree count as one: ${top.sharedCauses.map((entry) => entry.cause.replaceAll("_", " ")).join(", ")}. ${output.nextAction}`;
+  output.limitations = ["Agreement measures repeatability, not truth. Different models can repeat the same invented name.", "independent counts only the shared causes that you supply or that show in the text. Models can also share training data.", "Long answers are grouped by wording. Ask for short answers, or pass items, for a sharper comparison."];
   return output;
+}
+
+// How many answers in a group could be separate witnesses. Answers that share a model, a source or a text count once.
+function independence(members, samples) {
+  const home = new Map(members.map((sample) => [sample.id, sample.id]));
+  const top = (id) => { let at = id; while (home.get(at) !== at) at = home.get(at); return at; };
+  const causes = new Map();
+  const join = (a, b, cause, detail) => { home.set(top(a.id), top(b.id)); const entry = causes.get(cause) ?? new Set(); if (detail) entry.add(detail); causes.set(cause, entry); };
+  const byId = new Map(samples.map((sample) => [sample.id, sample]));
+  const roots = (sample, seen = new Set()) => { for (const id of sample.basedOn ?? []) if (!seen.has(id)) { seen.add(id); roots(byId.get(id), seen); } return seen; };
+  members.forEach((a, index) => {
+    for (const b of members.slice(0, index)) {
+      if (a.model && a.model === b.model) join(a, b, "same_model", a.model);
+      const shared = (a.sources ?? []).filter((source) => (b.sources ?? []).some((other) => fold(other) === fold(source)));
+      for (const source of shared) join(a, b, "same_source", source);
+      const mine = roots(a).add(a.id);
+      const theirs = roots(b).add(b.id);
+      if ([...mine].some((id) => theirs.has(id))) join(a, b, "passed_on");
+      // Two long answers in nearly the same words were not written separately.
+      const [p, q] = [words(a.answer), words(b.answer)];
+      if (Math.min(p.length, q.length) >= 15 && jaccard(p, q) >= 0.9) join(a, b, "same_text");
+    }
+  });
+  return { independent: new Set(members.map((sample) => top(sample.id))).size, ...(causes.size ? { sharedCauses: [...causes].map(([cause, details]) => ({ cause, ...(details.size ? { shared: [...details].sort().slice(0, 5) } : {}) })) } : {}) };
 }
 
 function sameAnswer(a, b) {
