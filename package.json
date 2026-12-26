@@ -61,6 +61,7 @@
     "src/miss-extract.mjs",
     "src/miss-mining.mjs",
     "src/paired-summary.mjs",
+    "src/prose-claims.mjs",
     "src/quote-check.mjs",
     "src/reality-tools.mjs",
     "src/ref-check.mjs",

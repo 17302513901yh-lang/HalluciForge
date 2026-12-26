@@ -2,7 +2,8 @@
 // languages can pass structured claims to hf_audit_report instead of relying on this extractor.
 
 import { CHECKS } from "./execution-record.mjs";
-import { words } from "./text.mjs";
+import { proseClaims } from "./prose-claims.mjs";
+import { numbers, words } from "./text.mjs";
 
 const EXTENSIONS = "ts|tsx|js|jsx|mjs|cjs|mts|cts|py|pyi|rb|go|rs|java|kt|kts|scala|swift|c|h|cc|cpp|cxx|hpp|cs|fs|php|lua|r|jl|dart|ex|exs|erl|clj|hs|ml|sql|sh|bash|zsh|ps1|bat|html|htm|css|scss|sass|less|vue|svelte|astro|json|jsonc|json5|yaml|yml|toml|ini|cfg|conf|env|xml|csv|tsv|md|mdx|rst|txt|adoc|ipynb|proto|graphql|gql|tf|gradle|lock|gd|tscn|tres|shader|glsl|wgsl|godot|unity|prefab|docx|xlsx|pptx|pdf|png|jpg|jpeg|svg|gif|webp";
 const PATH = new RegExp(`(?<![\\w/@.-])(?:\\.{0,2}/)?(?:[\\w@.-]+/)*[\\w@.-]*[\\w-]\\.(?:${EXTENSIONS})(?![\\w/(]|\\.\\w)|(?<=\`)(?:Dockerfile|Makefile|[\\w@.-]+(?:/[\\w@.-]+)+/?)(?=\`)`, "g");
@@ -54,6 +55,8 @@ const ABSENT = /\b(?:no|zero|geen) (?:(?:other|remaining|more|further|andere|ove
 const FIX = /\b(?:fixed|fixes|resolved|resolves|solved|solves|corrected|repaired|opgelost|gefixt|gerepareerd|hersteld|verholpen)\b/i;
 const CAUSE = /\b(?:root cause|caused by|(?:bug|issue|problem|failure|crash|error|slowdown|leak) (?:was|is|came|comes) (?:due to|because|from|in)|(?:de )?(?:hoofd)?oorzaak|veroorzaakt door|kwam door|komt door)\b/i;
 const ABSOLUTE = /\b(?:production[- ]ready|bug[- ]free|error[- ]free|flawless(?:ly)?|fool-?proof|guaranteed?|fully (?:working|functional|tested|complete|implemented|compatible|covered|secure)|(?:everything|all of it) (?:now )?works?|completely (?:done|finished|fixed|working|safe|secure|solved)|(?<!(?:found|finds|reports?|reported|shows?|showed) )(?:no|zero) (?:remaining |more )?(?:bugs|vulnerabilities|regressions)|100 ?% (?:working|correct|complete|safe|compatible|reliable|accurate)|all (?:possible )?edge cases|in all (?:cases|situations|browsers|environments)|works perfectly|productieklaar|volledig (?:werkend|getest|af|klaar|veilig)|alles werkt|100 ?% (?:werkend|correct|veilig|klaar)|gegarandeerd|alle randgevallen|zonder bugs)\b/i;
+const REVIEW_COUNT = /\b(?:reviewed|read|checked|went (?:over|through)|looked (?:at|through|over)|examined|studied)\b[^.;]{0,20}?\b(?:(?:all|the|these|those|each of the)\s+)?(\d{1,4}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:\w+\s+)?(?:files?|documents?|papers?|contracts?|reports?|studies|articles?|letters?|chapters?|transcripts?|interviews?|sources?|books?|cases?|policies|invoices?)\b/i;
+const WORD_NUMBERS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const REVIEW = /\b(?:reviewed|read|checked|inspected|audited|analy[sz]ed|went through|looked (?:at|through)|scanned|examined|bekeken|gelezen|gecontroleerd|nagekeken|doorgelezen|doorgenomen|geanalyseerd)\b[^.;]{0,40}?\b(?:all|every|each|entire|whole|full|alle|elke?|iedere?|hele|volledige)\b[^.;]{0,30}?\b(?:files?|modules?|documents?|sources?|pages?|papers?|repository|repo|codebase|folder|directory|bestanden?|documenten?|bronnen|pagina's|map|code)\b/i;
 const REVIEW_NL = /\b(?:all|every|each|alle|elke?|iedere?)\b[^.;]{0,30}?\b(?:files?|documents?|sources?|pages?|papers?|bestanden?|documenten?|bronnen|pagina's)\b[^.;]{0,20}?\b(?:bekeken|gelezen|gecontroleerd|nagekeken|doorgelezen|doorgenomen|geanalyseerd|reviewed|read|checked|inspected)\b/i;
 const CONFIRM = /\b(?:verified|confirmed|validated|double-?checked|manually tested|tested (?:that|it|on|in|with|against)|geverifieerd|bevestigd|getest|nagelopen)\b/i;
@@ -72,6 +75,9 @@ const DEPENDENCY = /\b(?:dependency|dependencies|package|library|afhankelijkheid
 const SAME_BEHAVIOUR = /\b(?:(?:no|without|zero|zonder|geen) (?:\w+ ){0,2}?(?:behaviou?r(?:al)?|functional|gedrags|functionele) ?(?:changes?|differences?|wijziging(?:en)?|verandering(?:en)?)?|pure(?:ly)? (?:a )?refactor\w*|behaviou?r (?:is |stays |remains )?(?:unchanged|the same|identical)|gedrag (?:is |blijft )(?:gelijk|hetzelfde|ongewijzigd))\b/i;
 const PUT_BACK = /\b(?:changed|edited|modified|touched|aangepast|gewijzigd)\b.{0,120}\b(?:restored|reverted|put back|undone|teruggezet|teruggedraaid|hersteld)\b/i;
 const LINTED_TESTS = /\b(?:on|for|over|across|op|voor)\s+(?:(?:the|both|all|these|those|this|de|beide|alle|deze)\s+)?(?:\w+\s+)?(?:specs?|tests?|testen)(?:\s+files?)?\b/gi;
+// "The survey covers 640 households": a counted thing. Settings, versions, dates and times are not measurements.
+const NOT_COUNTED = /\b(?:set|sets|limit|limits|port|version|v\d|default|configured?|timeout|retry|maximum|minimum|at least|at most|up to|line|lines|issue|step|page|chapter|section|january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|o'clock|am|pm|#\d+)\b|\d:\d\d|\b(?:19|20)\d\d\b/i;
+const countedThings = (value) => !NOT_COUNTED.test(value) && !CHANGE.test(value) && !/\b(?:(?:re)?built|made|exported|imported|generated|drew|designed|split|combined)\b/i.test(value) && numbers(value).some((entry) => entry.percent || Math.abs(entry.values[0]) >= 10);
 const NO_ACTION = /^\W*(?:no|none|neither|geen)\b[^.;]*\b(?:was|were|has been|have been|is|are|werd|werden)\b/i;
 const MEASURE = /\b(?:covers?|covered|processed|contains?|loaded|found|measured|counted|took|takes|reduced|increased|improved|dropped|faster|slower|total|average|mean|median|coverage|accuracy|score[sd]?|rows?|records?|entries|requests|users|verwerkt|bevat|geladen|gevonden|gemeten|geteld|duurt|duurde|verlaagd|verhoogd|sneller|trager|totaal|gemiddelde?|mediaan|dekking|rijen|regels)\b/i;
 
@@ -181,13 +187,17 @@ export function extractClaims(report) {
         for (const kind of kinds) add("check_passed", { text: place.text, start: place.start, end: place.start + place.text.length, check: kind, all: ALL.test(bare) && !/\b(?:all|both|alle) (?:exit|clean|schoon)/i.test(bare), count: kind === "test" || kind === "any" ? countBefore(bare) : null, now: PAST.test(bare), noWarnings: NO_WARNINGS.test(bare), about: filePaths(from.text) });
       }
       else if (!kinds.length && badNow) add("disclosure", { checks: [], past: PAST.test(bare) });
+      const prose = () => {
+        if (claims.length !== before || /\b(?:i'd|i would|might|maybe|perhaps|not sure|unsure|probably|seems?|should|suggest)\b/i.test(bare)) return;
+        for (const { type, ...extra } of proseClaims(bare)) add(type, extra);
+      };
       const skipped = () => {
         if (claims.length === before && !(planned && INTENT.test(bare)) && words(where.text).length >= 3 && !SMALL_TALK.test(where.text) && !/^\s*(?:#{1,6}\s|\*\*[^*]+\*\*:?\s*$)/.test(sentence.text) && !/:$/.test(sentence.text)) unchecked.push({ text: where.text, start: where.start, end: where.start + where.text.length });
       };
       if (ABSENT.test(bare) && !planned) add("absent", { names: codeNames(value) });
       const only = !planned && ONLY.test(bare);
       if (only) add("only_changed", { paths: filePaths(value) });
-      if (negated || planned) { skipped(); continue; }
+      if (negated || planned) { if (!planned) prose(); skipped(); continue; }
 
       for (const match of value.matchAll(RAN)) add("command_ran", { command: match[1].trim() });
       const nothingDone = NO_ACTION.test(bare);
@@ -201,6 +211,8 @@ export function extractClaims(report) {
         if (packages.length && !made.length) add("package_added", { names: packages });
       }
       const review = REVIEW.exec(bare) ?? REVIEW_NL.exec(bare);
+      const several = !review && REVIEW_COUNT.exec(bare);
+      if (several) add("files_reviewed", { count: WORD_NUMBERS[several[1].toLowerCase()] ?? Number(several[1]) });
       if (review) add("files_reviewed", { count: Number(/\b(\d+)\b/.exec(review[0])?.[1] ?? NaN) || null });
       if (LIVE.test(bare)) add("action_done", { action: "deploy", targets: [], names: [] });
       if (RED_FIRST.test(bare)) add("failed_before");
@@ -215,8 +227,10 @@ export function extractClaims(report) {
       if (confirm && !review && !visual && !kinds.length) add("confirmed", { object: value.slice(confirm.index + confirm[0].length) });
       if (SAME_BEHAVIOUR.test(bare)) add("behaviour_kept");
       const onlyFiles = claims.slice(before).every((claim) => ["files_changed", "only_changed", "symbol_added"].includes(claim.type));
-      if (onlyFiles && BEHAVIOUR.test(bare) && !/\b(?:already|al|existing|bestaande)\b/i.test(bare)) add("behaviour", { object: value });
+      if (onlyFiles && BEHAVIOUR.test(bare.replace(/\bto (?:handle|support|prevent)\b/gi, " ")) && !/\b(?:already|al|existing|bestaande)\b/i.test(bare)) add("behaviour", { object: value });
       if (claims.length === before && (FROM_TO.test(bare) || MEASURE.test(bare)) && /\d/.test(bare)) add("measurement", { object: value });
+      prose();
+      if (claims.length === before && countedThings(bare)) add("measurement", { object: value });
       skipped();
     }
   }

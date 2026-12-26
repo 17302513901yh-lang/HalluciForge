@@ -1,6 +1,7 @@
 import { nameInDiff, packageInDiff, parseDiff, weakenedChecks } from "./diff-evidence.mjs";
 import { extractClaims, filePaths, LEXICON_LANGUAGES } from "./report-claims.mjs";
 import { DOC_FILE, readRecords, showsFailure } from "./execution-record.mjs";
+import { isProseClaim, judgeProse } from "./prose-claims.mjs";
 import { excerpt, fold, labelledNumbers, numbers, sameNumber, swappedNumbers, words } from "./text.mjs";
 
 // Verdicts: supported | contradicted | stale | overstated | unsupported | disclosed | not_checkable
@@ -93,7 +94,8 @@ function judge(claim, seen, context) {
     case "absent": return absent(claim, seen);
     case "repeated": return repeated(claim, seen);
     case "seen": return lookedAt(seen);
-    default: return { verdict: "not_checkable", reason: "unknown_claim_type", detail: "No rule for this kind of statement." };
+    default: if (isProseClaim(claim.type)) return judgeProse(claim, seen, { showsFailure });
+      return { verdict: "not_checkable", reason: "unknown_claim_type", detail: "No rule for this kind of statement." };
   }
 }
 
@@ -136,6 +138,8 @@ function checkPassed(claim, seen) {
   const named = (claim.about ?? claim.paths ?? []).filter((path) => claim.check !== "test" || TEST_PATH.test(path));
   const runs = named.length ? all.filter((run) => coversFiles(run, named)) : all;
   if (all.length && !runs.length) return { verdict: "unsupported", reason: "other_files_run", detail: `No recorded ${name} run covers ${named.slice(0, 5).join(", ")}; the last one ran: ${excerpt(last(all).text, 120)}`, evidence: [last(all).id], missing: named, suggestion: `Name the files that the ${name} covered, or run it on these.` };
+  const compiled = claim.check === "build" && seen.commands.filter((entry) => (entry.exit === null || entry.exit === 0) && /\b(?:compiled|compiles|build complete|built)\b/i.test(entry.output) && !showsFailure(entry.output)).at(-1);
+  if (!runs.length && compiled) return { verdict: "supported", reason: "output_says_compiled", detail: "The output of a recorded command says that it compiled.", evidence: [compiled.id] };
   if (!runs.length) return { verdict: "unsupported", reason: "no_such_run", detail: `The records contain no ${name} run.`, suggestion: `Say that the ${name} was not run, or run it.` };
   // One shell line can hold several runs of the same kind; the last record decides.
   const latest = runs.filter((run) => run.at === last(runs).at);
@@ -326,6 +330,7 @@ function failedBefore(seen) {
 // "No other callers of X" is only as good as the search behind it.
 function absent(claim, seen) {
   const searches = seen.commands.filter((entry) => /\b(?:grep|rg|ag|ack|find|findstr|Select-String)\b|search/i.test(entry.command) && (!claim.names.length || claim.names.some((name) => entry.command.includes(name))));
+  if (!searches.length && claim.topic) return { verdict: "not_checkable", reason: "no_search_recorded", detail: "The records contain no search for this." };
   if (!searches.length) return { verdict: "unsupported", reason: "no_search_recorded", detail: "The records contain no search for this.", suggestion: "Search for it, or leave the statement out." };
   const search = last(searches);
   const lines = search.output.split("\n").filter((line) => line.trim() && (!claim.names.length || claim.names.some((name) => line.includes(name))));
