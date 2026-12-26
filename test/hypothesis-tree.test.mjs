@@ -85,7 +85,8 @@ test("few, scattered, identical or single odd values are not a finding", () => {
   assert.equal(status([70]), "repeat_first");
   assert.equal(status([70, 20, 71, 45, 72]), "repeat_first");
   assert.equal(status([70, 70, 70]), "check_measurement");
-  assert.equal(status([70, 71, 45]), "check_measurement");
+  assert.equal(status([70, 71, 45]), "repeat_first");
+  assert.equal(status([70, 45]), "check_measurement");
   assert.equal(status([45, 46, 70]), "within_expectation");
   assert.throws(() => sort({ id: "r", expected: { low: 5, high: 1 }, values: [1] }), /above expected.high/);
 });
