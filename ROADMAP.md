@@ -4,7 +4,7 @@ What is still open, in order of importance. No dates: work is finished when it i
 
 ## Not known yet
 
-1. **Do agents do better work with it?** Nobody has compared real sessions with and without HalluciForge. This is the most important gap.
+1. **Do agents do better work with it?** On ten small tasks there was [no difference](docs/benchmarks.md#do-agents-do-better-with-it): all agents scored 100% and hardly used the tools. Long sessions, where reports go wrong, have not been compared. This is the most important gap.
 2. **Typed claims.** Agents can pass claims in a fixed form instead of free text. How often they choose the right form is not measured.
 3. **Free prose.** On sentences that the rules had not seen, 6 of 20 wrong statements were found. [Numbers](docs/benchmarks.md#free-english-prose).
 4. **Labels by somebody else.** The controlled set was written by the maintainer.

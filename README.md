@@ -97,6 +97,8 @@ It does not find packages or library calls that do not exist, or a "refactor" th
 
 For contradictions between sentences, on 6,565 pairs that others wrote, it finds 58%, and 99% of what it reports is right. The first run found 2%.
 
+**It is not shown that agents work better with it.** On ten small tasks, twenty agents scored 100% with and without HalluciForge, and hardly used it. For a small, clear task you do not need it. It is meant for long sessions, handoffs and a check that runs by itself, such as the hook on the final message. [The test](docs/benchmarks.md#do-agents-do-better-with-it).
+
 So treat a clean result as "nothing found", not as proof, and read the `unchecked` list. Typed claims have not been measured yet. [All results, conditions and how to repeat them](docs/benchmarks.md).
 
 ## Compared with other tools
