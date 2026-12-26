@@ -11,8 +11,10 @@
 - `hf_information_value` ranks possible checks by the uncertainty they remove for their cost. It shows checks that come out the same either way and checks that cannot change a decision.
 - `hf_hypothesis_tree` keeps the history of an idea: proposed, refined, narrowed, merged, countered, retracted, restored. Counterevidence stays when the wording changes, and a history that was edited afterwards is refused.
 - `hf_unexpected_result` sorts surprising results. Wrong units, single odd values and too few repeats come first; only what is left becomes an open question.
+- `hf_regression_case` turns a proven mistake into a small case, shrunk to what matters, and replays a set of cases. `halluciforge replay cases.jsonl` does this from the command line and exits with 1 when something got worse.
+- `hf_discovery_report` walks one round of research from observation to the next question. It shows missing stages, tests written after the run, planned results that were left out and conclusions against the results, and writes a handoff with the doubts first.
 - `hf_group_answers` counts how many agreeing answers are separate. Answers that share a model, a source, a text, or that had seen each other count once.
-- The tool profile `research`, and the goals `trace_evidence`, `next_check`, `revise` and `surprise` in `hf_route`.
+- The tool profile `research`, and the goals `trace_evidence`, `next_check`, `revise`, `surprise`, `learn` and `discover` in `hf_route`.
 - Typed claims `only_changed`, `symbol_added` and `package_added`.
 - `bench/external.mjs` scores the report check on two benchmarks written by other people. [Results, also the poor ones](docs/benchmarks.md).
 
@@ -31,6 +33,7 @@
 - "All 17 tests pass" is no longer called overstated when the run held exactly 17 tests.
 - "No failures" and "0 failed" were read as an admitted failure, which could hide a failed run.
 - In "vitest 4.1.8, 73 tests passed" the count was read from the version number.
+- A quote that left out a "not" near its end was marked as altered, without the warning about the negation.
 - Lint output with only warnings was listed as a hidden failure.
 
 ## 0.4.0
