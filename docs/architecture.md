@@ -1,6 +1,6 @@
 # Architecture map
 
-Text-only map of HalluciForge 0.6.0, checked against the files in `src/`. All entry points call the same `run(name, args)` dispatcher.
+Text-only map of HalluciForge 0.7.0, checked against the files in `src/`. All entry points call the same `run(name, args)` dispatcher.
 
 ```text
  SDK                         CLI (src/cli.mjs)
@@ -36,7 +36,7 @@ Text-only map of HalluciForge 0.6.0, checked against the files in `src/`. All en
  ├─ agent ──────────────────► src/agent-catalog.mjs  (schemas) ► src/agent-tools.mjs, src/statement-tools.mjs
  ├─ ideas ──────────────────► src/idea-catalog.mjs   (schemas) ► src/idea-tools.mjs
  ├─ review ─────────────────► src/review-catalog.mjs (schemas) ► src/review-tools.mjs
- ├─ hf_route with a need ───► src/tool-search.mjs     hf_use calls any tool through the same run()
+ ├─ hf_route with a need ───► src/tool-search.mjs, src/tool-asks.mjs     hf_use calls any tool through the same run()
  ├─ other names for a tool ─► src/tool-names.mjs
  └─ any other name ───────────► src/innovation.mjs  runInnovation()
                                 ├─ hf_epistemic_split ► src/epistemic-split.mjs

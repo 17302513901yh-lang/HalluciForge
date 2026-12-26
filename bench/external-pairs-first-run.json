@@ -267,12 +267,12 @@
     "pairs": 6565,
     "total": {
      "contradiction": 5748,
-     "found": 3362,
-     "askedToLook": 1393,
+     "found": 3313,
+     "askedToLook": 1440,
      "other": 817,
      "falseAlarm": 22,
      "askedForNothing": 691,
-     "recall": 0.585,
+     "recall": 0.576,
      "falseAlarmRate": 0.027
     },
     "byGroup": {
@@ -348,12 +348,12 @@
      },
      "antonyms_wordnet": {
       "contradiction": 549,
-      "found": 298,
-      "askedToLook": 195,
+      "found": 249,
+      "askedToLook": 242,
       "other": 19,
       "falseAlarm": 3,
       "askedForNothing": 15,
-      "recall": 0.543,
+      "recall": 0.454,
       "falseAlarmRate": 0.158
      },
      "vegetables": {
