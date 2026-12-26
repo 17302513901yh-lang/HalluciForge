@@ -91,3 +91,10 @@ test("parallel work is merged, and a conflict is shown instead of solved", () =>
 test("a plain question finds the new tools", () => {
   for (const [need, name] of [["is my game really faster after the change", "hf_measure_check"], ["continue after the context was lost", "hf_checkpoint"], ["check the authors and year of a paper", "hf_source_check"], ["find weak spots in my conclusion like a peer reviewer", "hf_science_review"]]) assert.ok(run("hf_route", { need }).tools.slice(0, 3).some((tool) => tool.name === name), `${need}: ${run("hf_route", { need }).tools.map((tool) => tool.name)}`);
 });
+
+test("one author in many notations, and another author with the same surname", () => {
+  const book = [{ id: "r", title: "Night work", authors: ["Garcia Lopez, Elena", "O'Brien, Sean", "van den Berg, Tim", "Müller, Jürgen"] }];
+  const verdict = (author) => run("hf_source_check", { citations: [{ id: "c", recordId: "r", authors: [author] }], records: book }).results[0].verdict;
+  for (const author of ["Elena Garcia Lopez", "E. Garcia Lopez", "Garcia Lopez E", "Garcia Lopez, E.", "Sean O’Brien", "Berg, T. van den", "Tim van den Berg", "Muller J", "J. Müller"]) assert.equal(verdict(author), "supported", author);
+  for (const author of ["P. O'Brien", "Elena Garcia Marquez", "Lopez, P.", "Anna Schmidt", "Bergman, T."]) assert.equal(verdict(author), "contradicted", author);
+});

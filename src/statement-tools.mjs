@@ -1,3 +1,4 @@
+import { labelled, wordSwap } from "./word-swap.mjs";
 import { clauses, filePaths, sentences } from "./report-claims.mjs";
 import { assertUnique } from "./schema.mjs";
 import { excerpt, jaccard, numbers, round, sameNumber, words } from "./text.mjs";
@@ -94,9 +95,13 @@ function amounts(a, b) {
   return null;
 }
 
+const labels = (value) => (labelled(value).match(/\p{L}+_\d[\d.]*/gu) ?? []).join().toLowerCase();
+
 function conflict(a, b) {
   const quantity = amounts(a, b);
   if (quantity) return quantity;
+  const swap = NEGATION.test(a) === NEGATION.test(b) ? wordSwap(a, b) : null;
+  if (swap && !swap.unsure) return { ...swap, alike: 1 };
   const [left, right] = [content(a), content(b)];
   if (Math.min(left.length, right.length) < 2) return null;
   const [setA, setB] = [new Set(left), new Set(right)];
@@ -108,26 +113,30 @@ function conflict(a, b) {
   if (pair && !flipped) return { kind: "opposite_words", detail: `"${pair[0]}" against "${pair[1]}"`, alike };
   if (flipped && !pair) return { kind: "negation", detail: "One says that it is so, the other that it is not.", alike };
   if (flipped) return null;
+  // Another step, page or version is another subject.
+  if (labelled(a) !== a && labels(a) !== labels(b)) return swap ? { ...swap, alike: 1 } : null;
   const [m, n] = [numbers(a), numbers(b)];
   if (m.length && m.length === n.length && alike >= 0.7) {
     const other = m.findIndex((entry, index) => !sameNumber(entry, n[index]) || entry.percent !== n[index].percent);
     if (other >= 0) return { kind: "other_number", detail: `${m[other].raw} against ${n[other].raw}`, alike };
   }
-  return null;
+  return swap ? { ...swap, alike: 1 } : null;
 }
 
 export function findContradictions({ texts }) {
   assertUnique(texts, "text");
   const parts = texts.flatMap((entry) => pieces(entry.text).filter((part) => kindOf(part.text) !== "question").slice(0, 200).map((part) => ({ textId: entry.id, at: entry.at, by: entry.by, text: part.text, start: part.start }))).slice(0, 600);
   const conflicts = [];
+  const unsure = [];
   for (let i = 0; i < parts.length && conflicts.length < 60; i += 1) for (let j = 0; j < i; j += 1) {
     const found = conflict(parts[j].text, parts[i].text);
     if (!found) continue;
     const [a, b] = [parts[j], parts[i]];
     const show = (part) => ({ textId: part.textId, text: excerpt(part.text, 240), start: part.start });
-    conflicts.push({ kind: found.kind, where: a.textId === b.textId ? "within_one_text" : "between_texts", detail: found.detail, a: show(a), b: show(b), ...(a.at && b.at && a.at !== b.at ? { note: "Written at different times. The later one may be an update; then the earlier one is out of date." } : {}) });
+    if (found.unsure && unsure.length >= 20) continue;
+    (found.unsure ? unsure : conflicts).push({ kind: found.kind, where: a.textId === b.textId ? "within_one_text" : "between_texts", detail: found.detail, a: show(a), b: show(b), ...(a.at && b.at && a.at !== b.at ? { note: "Written at different times. The later one may be an update; then the earlier one is out of date." } : {}) });
   }
-  return { schemaVersion: 1, status: conflicts.length ? "contradictions_found" : "none_found", compared: parts.length, conflicts: conflicts.slice(0, 50), nextAction: conflicts.length ? "Find out which one is right from a source, not from which one is said more often. Then correct the other." : "No two statements contradict each other in wording. They can still disagree in other words.", limitations: ["Compares statements that use mostly the same words. A contradiction in other words is not found.", "Two different values can both be right, for example at different times or for different cases."] };
+  return { schemaVersion: 1, status: conflicts.length ? "contradictions_found" : "none_found", compared: parts.length, conflicts: conflicts.slice(0, 50), ...(unsure.length ? { lookYourself: unsure } : {}), nextAction: conflicts.length ? "Find out which one is right from a source, not from which one is said more often. Then correct the other." : unsure.length ? `Two sentences are the same except for one place: ${unsure[0].detail}. Can both be true?` : "No two statements contradict each other in wording. They can still disagree in other words.", limitations: ["Compares statements that use mostly the same words. A contradiction in other words is not found.", "lookYourself holds sentences that differ in one place, where these rules do not know the words. Often both can be true.", "Two different values can both be right, for example at different times or for different cases."] };
 }
 
 const UNITS = { ms: ["time", 0.001], s: ["time", 1], sec: ["time", 1], second: ["time", 1], seconden: ["time", 1], seconde: ["time", 1], min: ["time", 60], minute: ["time", 60], minuten: ["time", 60], minuut: ["time", 60], h: ["time", 3600], hour: ["time", 3600], uur: ["time", 3600], day: ["time", 86400], dag: ["time", 86400], dagen: ["time", 86400], week: ["time", 604800], weken: ["time", 604800], mm: ["length", 0.001], cm: ["length", 0.01], m: ["length", 1], meter: ["length", 1], km: ["length", 1000], mg: ["mass", 0.001], g: ["mass", 1], gram: ["mass", 1], kg: ["mass", 1000], ton: ["mass", 1e6], ml: ["volume", 0.001], l: ["volume", 1], liter: ["volume", 1], litre: ["volume", 1], kb: ["data", 1e3], mb: ["data", 1e6], gb: ["data", 1e9], tb: ["data", 1e12], kib: ["data", 1024], mib: ["data", 1048576], gib: ["data", 1073741824] };

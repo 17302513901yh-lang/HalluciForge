@@ -161,3 +161,25 @@ test("hostile and large input stays fast", () => {
   run("hf_memory_audit", { now: "2026-12-26", entries: Array.from({ length: 500 }, (_, index) => ({ id: `m${index}`, text: `The value of setting ${index} is ${index * 2} units` })) });
   assert.ok(performance.now() - started < 12000, `${performance.now() - started} ms`);
 });
+
+const clash = (a, b) => { const out = run("hf_contradiction", { texts: [{ id: "a", text: a }, { id: "b", text: b }] }); return out.conflicts[0]?.kind ?? (out.lookYourself ? "look" : "none"); };
+test("two sentences that differ in one place: excluded, unknown, or simply another subject", () => {
+  for (const [a, b, kind] of [
+    ["The team has five members.", "The team has 7 members.", "other_number"], ["The factory is in Belgium.", "The factory is in France.", "other_value"], ["He stood near the exit.", "He stood far from the exit.", "opposite_words"],
+    ["All samples were tested.", "Two samples were not tested.", "all_against_some"], ["None of the tests failed.", "Three of the tests failed.", "none_against_some"], ["The soup contains celery today.", "The soup contains leek today.", "look"],
+    ["Belgium exports steel to Norway.", "France exports steel to Norway.", "look"], ["The man was ill.", "The woman was ill.", "look"], ["The call takes 3 seconds.", "The call takes three seconds.", "none"], ["Step 3 is done.", "Step 4 is done.", "none"],
+    ["De winkel is op zondag open.", "De winkel is op maandag gesloten.", "none"], ["Nobody was hurt that day.", "No one was hurt that day.", "none"], ["All samples were tested.", "Two samples were tested twice.", "none"],
+  ]) assert.equal(clash(a, b), kind, `${a} / ${b}`);
+});
+
+test("sums in ordinary sentences", () => {
+  const verdict = (text) => run("hf_numeric_check", { items: [{ id: "a", text }] }).results[0].verdict;
+  assert.deepEqual(["The parts weigh 4 kg, 6 kg and 9 kg, together 19 kg.", "The parts weigh 4 kg, 6 kg and 9 kg, together 21 kg.", "It took 3 days and 5 people, together 8 cakes.", "The trip takes 90 minutes, which is 1.2 hours.", "Tegen 12 euro per stuk, 4 kaarten kosten 48 euro."].map(verdict), ["supported", "contradicted", "not_checkable", "contradicted", "supported"]);
+});
+
+test("a demand to leave something alone is broken by any change to it", () => {
+  const state = (text, path) => run("hf_context_drift", { requirements: [{ id: "q", text }], steps: [{ id: "s", kind: "edit", text: "Rewrote the fees", path }] }).results[0].state;
+  assert.equal(state("Do not touch the payment module.", "src/payment/fees.js"), "possibly_broken");
+  assert.equal(state("Leave the payment folder alone.", "src/payment/fees.js"), "possibly_broken");
+  assert.notEqual(state("Do not touch the payment module.", "src/menu.js"), "possibly_broken");
+});
