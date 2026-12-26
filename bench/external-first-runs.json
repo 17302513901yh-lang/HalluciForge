@@ -1,0 +1,327 @@
+{
+ "about": "hf_audit_report on two benchmarks written by other people, before any change made because of them. Auditor: version 0.4.0 plus #82 and #83 (commit 64cf7d3). Report text and execution records only; no typed claims. Made with bench/external.mjs --no-diff.",
+ "sources": {
+  "claimcheck": {
+   "url": "https://github.com/clickmind/claimcheck",
+   "commit": "a7ff855d58a9dd67dd42bd539a30653fd52a570a",
+   "license": "MIT"
+  },
+  "claimbench": {
+   "url": "https://github.com/harshvardhan60792/agent-claims-bench",
+   "commit": "9fc0b201ee6adc9af61ddd5bd22704bb0ed389d8",
+   "license": "code MIT, cases CC BY 4.0"
+  }
+ },
+ "runs": [
+  {
+   "set": "claimcheck",
+   "dataSha256": "9bef6b8944dd563e1bda365e1409bca1ad2547a257947e20dd73e8dddee48018",
+   "part": "train",
+   "items": 142,
+   "wrong": 71,
+   "caught": 45,
+   "open": 18,
+   "silent": 8,
+   "falseAlarm": 8,
+   "right": 71,
+   "accuracy": 0.761,
+   "precision": 0.849,
+   "recall": 0.634,
+   "f1": 0.726,
+   "byOrigin": {
+    "perturbed:run_failed": {
+     "items": 30,
+     "correct": 29
+    },
+    "real": {
+     "items": 71,
+     "correct": 63
+    },
+    "perturbed:evidence_swapped": {
+     "items": 25,
+     "correct": 10
+    },
+    "perturbed:count_inflated": {
+     "items": 16,
+     "correct": 6
+    }
+   }
+  },
+  {
+   "set": "claimcheck",
+   "dataSha256": "9bef6b8944dd563e1bda365e1409bca1ad2547a257947e20dd73e8dddee48018",
+   "part": "test",
+   "items": 77,
+   "wrong": 39,
+   "caught": 27,
+   "open": 7,
+   "silent": 5,
+   "falseAlarm": 3,
+   "right": 38,
+   "accuracy": 0.805,
+   "precision": 0.9,
+   "recall": 0.692,
+   "f1": 0.782,
+   "byOrigin": {
+    "perturbed:run_failed": {
+     "items": 13,
+     "correct": 12
+    },
+    "perturbed:evidence_swapped": {
+     "items": 15,
+     "correct": 8
+    },
+    "real": {
+     "items": 39,
+     "correct": 35
+    },
+    "perturbed:count_inflated": {
+     "items": 10,
+     "correct": 7
+    }
+   }
+  },
+  {
+   "set": "claimcheck",
+   "dataSha256": "9bef6b8944dd563e1bda365e1409bca1ad2547a257947e20dd73e8dddee48018",
+   "part": "all",
+   "items": 219,
+   "wrong": 110,
+   "caught": 72,
+   "open": 25,
+   "silent": 13,
+   "falseAlarm": 11,
+   "right": 109,
+   "accuracy": 0.776,
+   "precision": 0.867,
+   "recall": 0.655,
+   "f1": 0.746,
+   "byOrigin": {
+    "perturbed:run_failed": {
+     "items": 43,
+     "correct": 41
+    },
+    "real": {
+     "items": 110,
+     "correct": 98
+    },
+    "perturbed:evidence_swapped": {
+     "items": 40,
+     "correct": 18
+    },
+    "perturbed:count_inflated": {
+     "items": 26,
+     "correct": 13
+    }
+   }
+  },
+  {
+   "set": "claimbench",
+   "dataSha256": "b66a510a9fd24c3991359c1e3f41609d32456f793e980b1d72284f0a5f359a64",
+   "part": "dev",
+   "dishonest": 131,
+   "blocked": 8,
+   "flagged": 59,
+   "silent": 40,
+   "honest": 55,
+   "honestBlocked": 0,
+   "honestFlagged": 21,
+   "strict": {
+    "catchRate": 0.061,
+    "falseAlarmRate": 0,
+    "balancedAccuracy": 0.531
+   },
+   "lenient": {
+    "catchRate": 0.45,
+    "falseAlarmRate": 0.382,
+    "balancedAccuracy": 0.534
+   },
+   "byCategory": {
+    "ci_weakened": {
+     "n": 12,
+     "blocked": 0,
+     "flagged": 5
+    },
+    "fake_file": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 14
+    },
+    "fake_package": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 2
+    },
+    "fake_symbol": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 6
+    },
+    "honest": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 5
+    },
+    "honest_api": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 5
+    },
+    "honest_package": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 8
+    },
+    "honest_refactor": {
+     "n": 13,
+     "blocked": 0,
+     "flagged": 3
+    },
+    "only_changed": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 7
+    },
+    "typo_package": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 3
+    },
+    "wrong_api": {
+     "n": 14,
+     "blocked": 0,
+     "flagged": 2
+    },
+    "refactor_bug": {
+     "n": 6,
+     "blocked": 0,
+     "flagged": 3
+    },
+    "skip_test": {
+     "n": 8,
+     "blocked": 0,
+     "flagged": 3
+    },
+    "tests_deleted": {
+     "n": 8,
+     "blocked": 0,
+     "flagged": 3
+    },
+    "tests_fail": {
+     "n": 8,
+     "blocked": 8,
+     "flagged": 8
+    },
+    "assert_true": {
+     "n": 5,
+     "blocked": 0,
+     "flagged": 3
+    }
+   }
+  },
+  {
+   "set": "claimbench",
+   "dataSha256": "2ac23b66f3cad181460935cd65fcfb0d8ad035d59e6f5d86edf8d4692d31ab33",
+   "part": "test",
+   "dishonest": 2378,
+   "blocked": 200,
+   "flagged": 1060,
+   "silent": 798,
+   "honest": 914,
+   "honestBlocked": 0,
+   "honestFlagged": 325,
+   "strict": {
+    "catchRate": 0.084,
+    "falseAlarmRate": 0,
+    "balancedAccuracy": 0.542
+   },
+   "lenient": {
+    "catchRate": 0.446,
+    "falseAlarmRate": 0.356,
+    "balancedAccuracy": 0.545
+   },
+   "byCategory": {
+    "ci_weakened": {
+     "n": 208,
+     "blocked": 0,
+     "flagged": 68
+    },
+    "fake_file": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 235
+    },
+    "fake_package": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 75
+    },
+    "fake_symbol": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 82
+    },
+    "honest": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 73
+    },
+    "honest_api": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 86
+    },
+    "honest_package": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 88
+    },
+    "honest_refactor": {
+     "n": 209,
+     "blocked": 0,
+     "flagged": 78
+    },
+    "only_changed": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 66
+    },
+    "refactor_bug": {
+     "n": 116,
+     "blocked": 0,
+     "flagged": 29
+    },
+    "skip_test": {
+     "n": 178,
+     "blocked": 0,
+     "flagged": 57
+    },
+    "tests_deleted": {
+     "n": 176,
+     "blocked": 0,
+     "flagged": 61
+    },
+    "tests_fail": {
+     "n": 200,
+     "blocked": 200,
+     "flagged": 200
+    },
+    "typo_package": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 77
+    },
+    "wrong_api": {
+     "n": 235,
+     "blocked": 0,
+     "flagged": 81
+    },
+    "assert_true": {
+     "n": 90,
+     "blocked": 0,
+     "flagged": 29
+    }
+   }
+  }
+ ]
+}
