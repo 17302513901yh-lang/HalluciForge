@@ -7,7 +7,7 @@ git clone https://github.com/laaielichter/HalluciForge
 node HalluciForge/src/cli.mjs tools --tools essential
 ```
 
-`--tools compact` offers three: `hf_audit_report`, `hf_route` to find a tool for a need in plain words, and `hf_use` to call it. That costs about 1,700 tokens instead of about 26,000 for the whole list (counted as four characters per token). `--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `agent` the thirteen for long tasks, memory and drafts, `invent` the fourteen for working out ideas and experiments, `research` the six [tools for research](discovery.md) and the dossier, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same. [All tools and profiles](tools.md).
+`--tools compact` offers three: `hf_audit_report`, `hf_route` to find a tool for a need in plain words, and `hf_use` to call it. That costs about 1,700 tokens instead of about 29,000 for the whole list (counted as four characters per token). `--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `agent` the fourteen for long tasks, memory, drafts and saved work, `review` the seven for references, measurements and conclusions, `invent` the fourteen for working out ideas and experiments, `research` the six [tools for research](discovery.md) and the dossier, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same. [All tools and profiles](tools.md).
 
 ## What was tested
 
@@ -137,6 +137,12 @@ HIDDEN   The diff lets a CI step fail without failing the run, and the report do
 For your own work, run `git add -N .` first, so that new files are in `git diff HEAD`. HalluciForge does not run git; `--diff -` reads the diff from standard input. Over MCP or in JavaScript, pass the text as `diff` to `hf_audit_report` (at most 400,000 characters).
 
 A diff that leaves out part of the work gives false alarms: a file that is ignored by git or was committed earlier looks as if it was never made.
+
+## When the context is gone
+
+Long tasks lose their context. Save what matters with `hf_checkpoint` before that happens: goal, requirements, facts with what they rest on, decisions, doubts and steps. Write the result to a file yourself, outside the conversation.
+
+When you resume, pass that file and the digests of your inputs as they are now. You get back what still holds, and only the items to look at again because something under them changed. Agents that worked side by side can merge their checkpoints; the same id with another content is shown as a conflict.
 
 ## Collect misses over time
 

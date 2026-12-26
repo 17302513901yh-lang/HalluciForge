@@ -11,8 +11,10 @@ Text-only map of HalluciForge 0.5.0, checked against the files in `src/`. All en
       │                      │                                └─ older: initialize first, or error -32002
       │                      ├─ halluciforge audit <file>    src/transcript.mjs ──────► hf_audit_report
       │                      ├─ halluciforge hook claude-code src/stop-hook.mjs ──────► the same audit
-      │                      └─ halluciforge scan <folder>   src/import-scan.mjs (reads files, offline)
-      │                      ├─ halluciforge misses <file>   src/transcript.mjs ► src/miss-extract.mjs
+      │                      ├─ halluciforge scan <folder>   src/import-scan.mjs (reads files, offline)
+      │                      ├─ halluciforge names <file>    src/api-names.mjs ───────► hf_check_refs
+      │                      ├─ halluciforge measure         reports of repeated runs ► hf_measure_check
+      │                      └─ halluciforge misses <file>   src/transcript.mjs ► src/miss-extract.mjs
       └───────────────┬────────────────────────────────────────────────┘
                       ▼
  src/core.mjs  run(name, args): stateless, no network, no files
@@ -33,13 +35,14 @@ Text-only map of HalluciForge 0.5.0, checked against the files in `src/`. All en
  │    └─ hf_discovery_report ► src/discovery-report.mjs  └─ hf_regression_case ► src/regression-case.mjs (replays the checks through run)
  ├─ agent ──────────────────► src/agent-catalog.mjs  (schemas) ► src/agent-tools.mjs, src/statement-tools.mjs
  ├─ ideas ──────────────────► src/idea-catalog.mjs   (schemas) ► src/idea-tools.mjs
+ ├─ review ─────────────────► src/review-catalog.mjs (schemas) ► src/review-tools.mjs
  ├─ hf_route with a need ───► src/tool-search.mjs     hf_use calls any tool through the same run()
  ├─ other names for a tool ─► src/tool-names.mjs
  └─ any other name ───────────► src/innovation.mjs  runInnovation()
                                 ├─ hf_epistemic_split ► src/epistemic-split.mjs
                                 └─ hf_provenance links ► src/evidence-links.mjs
 
- src/tools.mjs: 8 core + 13 innovation + 9 check and idea + 6 research + 13 agent + 11 idea schemas + hf_use = 61 tools, and the --tools profiles
+ src/tools.mjs: 8 core + 13 innovation + 9 check and idea + 6 research + 13 agent + 11 idea + 5 review schemas + hf_use = 66 tools, and the --tools profiles
  src/paired-summary.mjs: internal helper for bench/frozen-pairs.mjs, not a tool
 ```
 
@@ -49,12 +52,12 @@ Text-only map of HalluciForge 0.5.0, checked against the files in `src/`. All en
 - Assessments return `verified: false`. Reported support is not verification.
 - The MCP server is a stdio transport over the same dispatcher, not a separate implementation. It opens no files.
 - A client of revision 2026-07-28 names its version in every request. Without that, `initialize` must come before `tools/list` or `tools/call`; otherwise the server answers `-32002 "Initialize first"` (`src/mcp.mjs`).
-- `audit` (with `--report` and `--diff`), `hook`, `scan`, `misses`, `mine`, `replay` and `--ledger` read or write only the files you name on the command line.
+- `audit` (with `--report` and `--diff`), `hook`, `scan`, `names`, `measure`, `misses`, `mine`, `replay` and `--ledger` read or write only the files you name on the command line.
 
 ## Check it yourself
 
 ```sh
-node src/cli.mjs tools | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).length))'   # 61
+node src/cli.mjs tools | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).length))'   # 66
 echo '{"id":"h1","domain":"education","observation":"long practice sessions","claim":"shorter sessions improve completion","proposer":"researcher"}' | node src/cli.mjs hf_capture
 node -e 'import("./src/core.mjs").then(m=>console.log(Object.keys(m)))'   # [ 'run' ]
 npm test

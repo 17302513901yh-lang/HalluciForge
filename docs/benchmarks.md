@@ -125,6 +125,28 @@ After `fresh`, the tool got two changes that do not depend on wording. Agents ca
 
 `node bench/report-audit.mjs` prints the current scores. They are higher than the table, because the rules were extended after seeing the misses. That now includes `final`: its misses were read before the diff check was made. Do not quote them as performance.
 
+## Before and after measurements
+
+`hf_measure_check` was tried on 54,000 made-up comparisons with a fixed seed: `node bench/measurements.mjs`. The effect is given in standard deviations of the plain noise.
+
+| Noise | Runs per side | Sees a change that is not there | Finds an effect of 1 | Finds an effect of 2 |
+| --- | ---: | ---: | ---: | ---: |
+| even | 5 | 3.6% | 19% | 68% |
+| even | 10 | 4.1% | 50% | 98% |
+| even | 40 | 3.4% | 99.5% | 100% |
+| skewed | 10 | 4.0% | 50% | 86% |
+| one run in ten far off | 5 | 3.3% | 14% | 41% |
+| one run in ten far off | 10 | 4.2% | 34% | 80% |
+| one run in ten far off | 40 | 5.0% | 92% | 100% |
+
+So it stays at or under the promised 5% false alarms, and with five runs it misses many real changes of this size. "No clear difference" with few runs says little. The simulated runs do not depend on each other; real ones often do, for example when a machine warms up.
+
+## Time, memory and context
+
+`node --expose-gc bench/cost.mjs`, measured once on a shared Linux machine with Node.js 22: the example audit takes 0.2 ms, checking a quote in a text of 19,000 characters 3 ms, one name against 5,000 names 15 ms, 30 against 30 runs 5 ms. The slowest single call was under 40 ms. The process used 112 MB in total, of which 9 MB for its own data.
+
+The tool list costs an agent about 1,700 tokens with `compact`, 5,700 with `essential` and 29,000 with `all` (characters divided by four). Whether agents work better with the tools has not been measured: that takes real sessions with and without them.
+
 ## Limits
 
 - The sets are synthetic, small and written by the maintainer. They hold no real sessions.

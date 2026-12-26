@@ -2,7 +2,7 @@
 
 <!-- Made by scripts/tool-reference.mjs. Change the tool, then run that script. -->
 
-HalluciForge has 61 tools. Every one is called the same way: `run(name, input)` in JavaScript, `halluciforge <name>` with JSON on standard input, or over MCP. Required fields are bold. The full schema of a tool: `halluciforge tools`.
+HalluciForge has 66 tools. Every one is called the same way: `run(name, input)` in JavaScript, `halluciforge <name>` with JSON on standard input, or over MCP. Required fields are bold. The full schema of a tool: `halluciforge tools`.
 
 No tool opens a file or a connection, runs an experiment, gives permission or says that something is true.
 
@@ -58,6 +58,16 @@ No tool opens a file or a connection, runs an experiment, gives permission or sa
 | `hf_numeric_check` | Recalculate what a sentence says: a change in percent, a share, a sum, a total or average of a list, a unit conversion, doubled or halved. Notices percentage points called percent, and a percentage of the wrong base. Allows for rounding. | **items** |
 | `hf_assumption_map` | List the assumptions that a text states, and the ones that its form implies: a cause assumes that nothing else changed, a comparison assumes equal conditions, 'no problems found' assumes a complete search. Gives a question for each. | **text**, conclusion |
 | `hf_bias_check` | Check how a test or study was done against well-known risks: no comparison, a measure chosen afterwards, outcomes or cases left out, stopped when the result looked good, the maker as judge, only support collected. Lists what you did not say. | **study** |
+
+## Review, references, measurements and saved work
+
+| Tool | What it does | Input |
+| --- | --- | --- |
+| `hf_source_check` | Compare references with bibliographic records that you looked up: title, authors, year, DOI and journal. Finds a DOI that belongs to another work, authors who did not write it, a wrong year, and retracted or replaced works. A reference without a record is unknown, not invented. | **citations**, **records**, complete |
+| `hf_measure_check` | Check claims about a before-and-after measurement: faster, smaller, better quality, by how many percent. Compares repeated runs without assuming a normal distribution, separates a real change from noise, and names metrics that got worse without being mentioned and settings that also changed. | **metrics**, claims, settings |
+| `hf_hypothesis_quality` | Look at eight points of a hypothesis: a test, a result that would refute it, how specific it is, data, other explanations, cost, what the answer changes, and limits. Asks for what is missing. Gives no score for truth. | **hypotheses** |
+| `hf_science_review` | Review a conclusion as somebody who wants to refute it. Goes through eleven standard objections, takes your own, and keeps each one open until there is an answer with evidence. Shows when author and reviewer are the same. | **work**, **reviewer**, answers |
+| `hf_checkpoint` | Keep what a next session or another agent needs: goal, requirements, facts with what they rest on, decisions, doubts and steps. On resume, shows only what must be looked at again because an input changed, and what still holds. Merges checkpoints of agents that worked side by side and shows conflicts. Stores nothing itself. | save, resume, merge |
 
 ## Evidence and research
 
@@ -129,7 +139,8 @@ These names work when you call them. They are not in the list.
 | `compact` | `hf_route`, `hf_use`, `hf_audit_report` |
 | `check` | `hf_audit_report`, `hf_check_quotes`, `hf_check_calls`, `hf_check_refs`, `hf_check_handoff`, `hf_group_answers` |
 | `forge` | `hf_mine`, `hf_forge`, `hf_gate`, `hf_harvest`, `hf_capture`, `hf_plan`, `hf_record`, `hf_assess` |
-| `agent` | `hf_self_review`, `hf_context_drift`, `hf_requirement_trace`, `hf_silent_failure`, `hf_memory_audit`, `hf_temporal_check`, `hf_claim_trace`, `hf_claim_extract`, `hf_evidence_gap`, `hf_contradiction`, `hf_numeric_check`, `hf_assumption_map`, `hf_bias_check` |
+| `agent` | `hf_self_review`, `hf_context_drift`, `hf_requirement_trace`, `hf_silent_failure`, `hf_memory_audit`, `hf_temporal_check`, `hf_claim_trace`, `hf_claim_extract`, `hf_evidence_gap`, `hf_contradiction`, `hf_numeric_check`, `hf_assumption_map`, `hf_bias_check`, `hf_checkpoint` |
+| `review` | `hf_check_quotes`, `hf_source_check`, `hf_measure_check`, `hf_hypothesis_quality`, `hf_science_review`, `hf_bias_check`, `hf_numeric_check` |
 | `invent` | `hf_mine`, `hf_forge`, `hf_gate`, `hf_recombine`, `hf_counterfactual`, `hf_creative_error`, `hf_opportunity_rank`, `hf_prototype_plan`, `hf_idea_recovery`, `hf_experiment_design`, `hf_research_gap`, `hf_negative_result`, `hf_replicate_plan`, `hf_research_compare` |
 | `research` | `hf_evidence_graph`, `hf_information_value`, `hf_hypothesis_tree`, `hf_unexpected_result`, `hf_regression_case`, `hf_discovery_report`, `hf_harvest`, `hf_capture`, `hf_plan`, `hf_record`, `hf_assess` |
 | `essential` | `hf_audit_report`, `hf_check_quotes`, `hf_check_calls`, `hf_check_refs`, `hf_check_handoff`, `hf_group_answers`, `hf_mine`, `hf_forge`, `hf_gate` |
