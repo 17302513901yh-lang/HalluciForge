@@ -1,0 +1,300 @@
+{
+ "calibration": {
+  "issue": 51,
+  "learnedFrom": 100,
+  "suggestedOffset": -0.0816,
+  "testedOn": 1000,
+  "rows": [
+   {
+    "field": "same field, new cases",
+    "share": 0.5,
+    "brier": 0.208,
+    "withCorrection": 0.201,
+    "change": -0.008,
+    "interval95": [
+     -0.012,
+     -0.003
+    ],
+    "reading": "helps",
+    "alwaysSayingTheShare": 0.25,
+    "answersWhenOnlySure": 0.542,
+    "brierWhenOnlySure": 0.179
+   },
+   {
+    "field": "same lean, rarer",
+    "share": 0.2,
+    "brier": 0.168,
+    "withCorrection": 0.16,
+    "change": -0.009,
+    "interval95": [
+     -0.013,
+     -0.004
+    ],
+    "reading": "helps",
+    "alwaysSayingTheShare": 0.16,
+    "answersWhenOnlySure": 0.54,
+    "brierWhenOnlySure": 0.116
+   },
+   {
+    "field": "same lean, very rare",
+    "share": 0.05,
+    "brier": 0.071,
+    "withCorrection": 0.069,
+    "change": -0.002,
+    "interval95": [
+     -0.004,
+     0.001
+    ],
+    "reading": "unclear",
+    "alwaysSayingTheShare": 0.048,
+    "answersWhenOnlySure": 0.899,
+    "brierWhenOnlySure": 0.055
+   },
+   {
+    "field": "too sure, no lean",
+    "share": 0.5,
+    "brier": 0.214,
+    "withCorrection": 0.21,
+    "change": -0.004,
+    "interval95": [
+     -0.008,
+     0
+    ],
+    "reading": "unclear",
+    "alwaysSayingTheShare": 0.25,
+    "answersWhenOnlySure": 0.779,
+    "brierWhenOnlySure": 0.204
+   },
+   {
+    "field": "leans the other way",
+    "share": 0.5,
+    "brier": 0.206,
+    "withCorrection": 0.228,
+    "change": 0.021,
+    "interval95": [
+     0.017,
+     0.026
+    ],
+    "reading": "harms",
+    "alwaysSayingTheShare": 0.25,
+    "answersWhenOnlySure": 0.549,
+    "brierWhenOnlySure": 0.184
+   }
+  ]
+ },
+ "falsification": {
+  "issue": 49,
+  "worldsPerField": 500,
+  "experiments": 5,
+  "unit": "percent",
+  "total": [
+   {
+    "strategy": "confirm the best guess",
+    "right": 24.5,
+    "wrong": 74,
+    "cannotTell": 1.6,
+    "rightWhenItAnswers": 24.9
+   },
+   {
+    "strategy": "test the best guess first",
+    "right": 65.7,
+    "wrong": 27.8,
+    "cannotTell": 6.5,
+    "rightWhenItAnswers": 70.3
+   },
+   {
+    "strategy": "try to refute, without a control",
+    "right": 67.7,
+    "wrong": 24.1,
+    "cannotTell": 8.3,
+    "rightWhenItAnswers": 73.7
+   },
+   {
+    "strategy": "try to refute, with a control",
+    "right": 52.3,
+    "wrong": 5.6,
+    "cannotTell": 42.1,
+    "rightWhenItAnswers": 90.3
+   }
+  ],
+  "rows": [
+   {
+    "field": "plant growth",
+    "strategy": "confirm the best guess",
+    "right": 12.6,
+    "wrong": 87.2,
+    "cannotTell": 0.2
+   },
+   {
+    "field": "plant growth",
+    "strategy": "test the best guess first",
+    "right": 74.2,
+    "wrong": 25.8,
+    "cannotTell": 0
+   },
+   {
+    "field": "plant growth",
+    "strategy": "try to refute, without a control",
+    "right": 74,
+    "wrong": 25.4,
+    "cannotTell": 0.6
+   },
+   {
+    "field": "plant growth",
+    "strategy": "try to refute, with a control",
+    "right": 56.8,
+    "wrong": 1.6,
+    "cannotTell": 41.6
+   },
+   {
+    "field": "shop sales",
+    "strategy": "confirm the best guess",
+    "right": 0.2,
+    "wrong": 99.8,
+    "cannotTell": 0
+   },
+   {
+    "field": "shop sales",
+    "strategy": "test the best guess first",
+    "right": 46.6,
+    "wrong": 42.2,
+    "cannotTell": 11.2
+   },
+   {
+    "field": "shop sales",
+    "strategy": "try to refute, without a control",
+    "right": 48.8,
+    "wrong": 36.2,
+    "cannotTell": 15
+   },
+   {
+    "field": "shop sales",
+    "strategy": "try to refute, with a control",
+    "right": 35.2,
+    "wrong": 13.2,
+    "cannotTell": 51.6
+   },
+   {
+    "field": "machine faults",
+    "strategy": "confirm the best guess",
+    "right": 73.4,
+    "wrong": 26.6,
+    "cannotTell": 0
+   },
+   {
+    "field": "machine faults",
+    "strategy": "test the best guess first",
+    "right": 95.2,
+    "wrong": 4.8,
+    "cannotTell": 0
+   },
+   {
+    "field": "machine faults",
+    "strategy": "try to refute, without a control",
+    "right": 94.4,
+    "wrong": 5.6,
+    "cannotTell": 0
+   },
+   {
+    "field": "machine faults",
+    "strategy": "try to refute, with a control",
+    "right": 77,
+    "wrong": 0,
+    "cannotTell": 23
+   },
+   {
+    "field": "exam results",
+    "strategy": "confirm the best guess",
+    "right": 11.6,
+    "wrong": 82.4,
+    "cannotTell": 6
+   },
+   {
+    "field": "exam results",
+    "strategy": "test the best guess first",
+    "right": 46.8,
+    "wrong": 38.4,
+    "cannotTell": 14.8
+   },
+   {
+    "field": "exam results",
+    "strategy": "try to refute, without a control",
+    "right": 53.6,
+    "wrong": 29,
+    "cannotTell": 17.4
+   },
+   {
+    "field": "exam results",
+    "strategy": "try to refute, with a control",
+    "right": 40,
+    "wrong": 7.8,
+    "cannotTell": 52.2
+   }
+  ]
+ },
+ "measurements": [
+  {
+   "shape": "even",
+   "runs": 5,
+   "falseAlarm": 3.4,
+   "findsEffectOf1": 20.1,
+   "findsEffectOf2": 67.1
+  },
+  {
+   "shape": "even",
+   "runs": 10,
+   "falseAlarm": 3.9,
+   "findsEffectOf1": 50.5,
+   "findsEffectOf2": 97.8
+  },
+  {
+   "shape": "even",
+   "runs": 40,
+   "falseAlarm": 5.7,
+   "findsEffectOf1": 99.4,
+   "findsEffectOf2": 100
+  },
+  {
+   "shape": "skewed",
+   "runs": 5,
+   "falseAlarm": 3.9,
+   "findsEffectOf1": 23.4,
+   "findsEffectOf2": 45.4
+  },
+  {
+   "shape": "skewed",
+   "runs": 10,
+   "falseAlarm": 4.1,
+   "findsEffectOf1": 51.4,
+   "findsEffectOf2": 87
+  },
+  {
+   "shape": "skewed",
+   "runs": 40,
+   "falseAlarm": 5.3,
+   "findsEffectOf1": 98.6,
+   "findsEffectOf2": 100
+  },
+  {
+   "shape": "one in ten far off",
+   "runs": 5,
+   "falseAlarm": 3,
+   "findsEffectOf1": 13.6,
+   "findsEffectOf2": 42.1
+  },
+  {
+   "shape": "one in ten far off",
+   "runs": 10,
+   "falseAlarm": 4.9,
+   "findsEffectOf1": 34,
+   "findsEffectOf2": 82
+  },
+  {
+   "shape": "one in ten far off",
+   "runs": 40,
+   "falseAlarm": 5.5,
+   "findsEffectOf1": 93.2,
+   "findsEffectOf2": 100
+  }
+ ]
+}

@@ -3,7 +3,7 @@ import { sourceEvidence } from "./source-evidence.mjs";
 import { registerExperiment } from "./experiment-register.mjs";
 import { isRealityTool, runRealityTool } from "./reality-tools.mjs";
 import { isResearchTool, runResearchTool } from "./research-tools.mjs";
-import { checkExtra, checkFindings, findingDefinitions, migrate, readFindings } from "./findings.mjs";
+import { checkExtra, checkFindings, findingDefinitions, migrate, noScore, readFindings } from "./findings.mjs";
 import { validate } from "./schema.mjs";
 import { realName } from "./tool-names.mjs";
 import { searchTools } from "./tool-search.mjs";
@@ -63,7 +63,7 @@ export const { run } = (function engine(){
     case "hf_plan":{const d=dossier(args.dossier);if(d.evidence.length)fail("Cannot alter a plan after evidence; create a new hypothesis version");return {...d,hypothesis:hypothesis({...d.hypothesis,tests:args.tests})};}
     case "hf_record":{const d=dossier(args.dossier);return dossier({...d,evidence:[...d.evidence,evidence(args.evidence,d.hypothesis)]});}
     case "hf_assess":return assess(args.dossier);
-    case "hf_finding":{validate(args,findingDefinitions[0].schema);const d=dossier(args.dossier);const next=dossier({...d,schemaVersion:2,findings:[...(d.findings??[]),args.finding]});return {dossier:next,findings:readFindings(next.findings,next.hypothesis.proposer),verified:false};}
+    case "hf_finding":{noScore(args.finding);validate(args,findingDefinitions[0].schema);const d=dossier(args.dossier);const next=dossier({...d,schemaVersion:2,findings:[...(d.findings??[]),args.finding]});return {dossier:next,findings:readFindings(next.findings,next.hypothesis.proposer),verified:false};}
     case "hf_migrate":validate(args,findingDefinitions[1].schema);return migrate(args,dossier);
     case "hf_compare":{const ds=arr(args.dossiers,"dossiers",20).map(dossier);if(ds.length<2)fail("Provide at least two dossiers");if(new Set(ds.map(d=>d.hypothesis.id)).size!==ds.length)fail("Duplicate hypothesis ID");const h=ds[0].hypothesis;const comparable=ds.every(d=>d.hypothesis.domain===h.domain&&d.hypothesis.observation===h.observation&&JSON.stringify(d.hypothesis.tests)===JSON.stringify(h.tests));return {comparable,results:ds.map(assess),winner:null,nextAction:comparable?"Compare reported evidence and independently replicate; no automatic winner.":"Align observation, domain and test definitions before comparing."};}
     default:return isRealityTool(name)?runRealityTool(name,args):isResearchTool(name)?runResearchTool(name,args,run):runInnovation(name,args);

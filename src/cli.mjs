@@ -170,7 +170,7 @@ async function main() {
     if (!Object.hasOwn(HOOKS, client ?? "")) throw new Error(`Supported hooks: ${Object.keys(HOOKS).join(", ")}`);
     if (setup) {
       console.error(`Put this in ${HOOKS[client].file}, next to what is there already:`);
-      console.log(JSON.stringify(hookSettings(client, `node ${JSON.stringify(process.argv[1])}`), null, 2));
+      console.log(JSON.stringify(hookSettings(client, /[\\/]_npx[\\/]/.test(process.argv[1]) ? `npx -y halluciforge@${manifest.version}` : `node ${JSON.stringify(process.argv[1])}`), null, 2));
       return;
     }
     let input = null;

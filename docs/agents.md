@@ -3,7 +3,7 @@
 HalluciForge is one Node.js program without dependencies. The shortest way, for any client that starts an MCP server with a command:
 
 ```sh
-npx -y halluciforge@0.7.0 mcp --tools compact
+npx -y halluciforge@0.8.0 mcp --tools compact
 ```
 
 Or clone it once and point your agent at it. Replace `/path/to` with your own folder.
@@ -13,7 +13,7 @@ git clone https://github.com/laaielichter/HalluciForge
 node HalluciForge/src/cli.mjs tools --tools essential
 ```
 
-`--tools compact` offers three: `hf_audit_report`, `hf_route` to find a tool for a need in plain words, and `hf_use` to call it. That costs about 1,700 tokens instead of about 29,000 for the whole list (counted as four characters per token). `--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `agent` the fourteen for long tasks, memory, drafts and saved work, `review` the seven for references, measurements and conclusions, `invent` the fourteen for working out ideas and experiments, `research` the six [tools for research](discovery.md) and the dossier, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same. [All tools and profiles](tools.md).
+`--tools compact` offers three: `hf_audit_report`, `hf_route` to find a tool for a need in plain words, and `hf_use` to call it. That costs about 1,700 tokens instead of about 30,000 for the whole list (counted as four characters per token). `--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `agent` the fourteen for long tasks, memory, drafts and saved work, `review` the seven for references, measurements and conclusions, `invent` the fourteen for working out ideas and experiments, `research` the six [tools for research](discovery.md) and the dossier, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same. [All tools and profiles](tools.md).
 
 ## What was tested
 
@@ -21,7 +21,7 @@ node HalluciForge/src/cli.mjs tools --tools essential
 | --- | --- |
 | Official MCP TypeScript client 2.6.0, protocol 2026-07-28 | Connects, lists and calls tools in CI |
 | Official MCP TypeScript SDK 1.32.3, handshake protocol | Connects, lists and calls tools in CI |
-| Claude Code 2.1.358 | Plugin validates and installs; hook tested with recorded input, not in a live session |
+| Claude Code 2.1.358 | Plugin validates and installs; [the hook works](#the-check-on-the-final-message) |
 | Codex 0.180.0 | Connects, lists the tools and calls one through its app server, without a model |
 | Gemini CLI 0.74.1 | Connects; the extension passes its validator. No session with a model |
 | Qwen Code 0.32.0 | Connects. No session with a model |
@@ -43,6 +43,27 @@ Only the tools, without the plugin:
 ```sh
 claude mcp add halluciforge -- node /path/to/HalluciForge/src/cli.mjs mcp --tools essential
 ```
+
+## The check on the final message
+
+Agents rarely reach for a checking tool by themselves: [in our test at least nine of ten did not](benchmarks.md#do-agents-do-better-with-it). So this check does not wait for that. At the end of a turn it compares the last message with the log. When the log contradicts it, the agent is asked once to correct the message.
+
+```sh
+halluciforge hook setup codex        # prints the settings; changes nothing
+```
+
+| Client | Event | File |
+| --- | --- | --- |
+| Claude Code | `Stop` | in the plugin, or `.claude/settings.json` |
+| Codex | `Stop` | `~/.codex/hooks.json`; Codex asks you to approve it once |
+| Gemini CLI | `AfterAgent` | `.gemini/settings.json` |
+| Qwen Code | `Stop` | `.qwen/settings.json` |
+
+Tried on 26 December 2026 with Claude Code 2.1.358, Codex 0.180.0, Gemini CLI 0.74.1 and Qwen Code 0.32.0. A local server took the place of the model and gave fixed answers: it ran a failing test, then said "All tests pass." In all four the message was sent back and corrected. How real models react was not tried. Repeat it with `npm run hooks:check -- <folder with the clients>`; it needs no account.
+
+`HALLUCIFORGE_HOOK=warn` shows a notice instead, `off` turns it off. The hook reads the local log, writes nothing and sends nothing. It only reacts to what the log contradicts, so most messages pass without a word.
+
+`halluciforge audit` and `halluciforge misses` read the logs of these clients too.
 
 ## Clients that read Agent Plugins 1.0
 

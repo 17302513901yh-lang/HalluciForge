@@ -6,11 +6,15 @@ const KINDS = ["interview", "observation", "document", "message", "open_answer"]
 const finding = object({ id: id(), kind: choice(KINDS), relation: choice(["supports", "contradicts", "mixed", "unclear"], "To the claim of the hypothesis."), said: text(4000, "Word for word."), noted: text(4000, "In your own words."), speaker: text(200, "Who said it, or a fixed label such as participant-3. Leave it out when unknown."), observer: id("Who wrote it down."), source: text(2000), testId: id("The test it is about, if any."), context: text(1000, "Setting, question that was asked, date.") }, ["id", "kind", "relation", "observer", "source"]);
 const extra = object({ path: list(text(200), 1, 10), value: text(20000, "JSON.") });
 
+export function noScore(entry) {
+  for (const key of ["confidence", "score", "strength", "value", "rating"]) if (entry && typeof entry === "object" && Object.hasOwn(entry, key)) throw new Error(`A finding has no "${key}". Describe it in words, or record a measurement with hf_record`);
+}
+
 export function checkFindings(findings, hypothesis, evidence) {
   if (!Array.isArray(findings) || findings.length > 200) throw new Error("Invalid findings");
   const seen = new Set(evidence.map((entry) => entry.id));
   for (const [index, entry] of findings.entries()) {
-    for (const key of ["confidence", "score", "strength", "value", "rating"]) if (entry && Object.hasOwn(entry, key)) throw new Error(`findings[${index}]: a finding has no "${key}". Describe it in words, or record a measurement with hf_record`);
+    noScore(entry);
     validate(entry, finding, `findings[${index}]`);
     if (!entry.said && !entry.noted) throw new Error(`findings[${index}]: pass "said" (word for word) or "noted" (in your own words)`);
     if (entry.testId && !hypothesis.tests.some((test) => test.id === entry.testId)) throw new Error(`findings[${index}] names unknown test "${entry.testId}"`);
