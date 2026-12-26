@@ -3,6 +3,9 @@ import { sourceEvidence } from "./source-evidence.mjs";
 import { registerExperiment } from "./experiment-register.mjs";
 import { isRealityTool, runRealityTool } from "./reality-tools.mjs";
 import { isResearchTool, runResearchTool } from "./research-tools.mjs";
+import { realName } from "./tool-names.mjs";
+import { searchTools } from "./tool-search.mjs";
+import { tools } from "./tools.mjs";
 export const { run } = (function engine(){
   const fail=(m)=>{throw new Error(m)};
   const str=(v,k,max=2000)=>{if(typeof v!=="string"||!v.trim()||v.length>max)fail("Invalid "+k);return v.trim()};
@@ -19,7 +22,10 @@ export const { run } = (function engine(){
   const assess=(raw)=>{const d=dossier(raw),h=d.hypothesis;const results=h.tests.map(t=>{const es=d.evidence.filter(e=>e.testId===t.id);const other=es.filter(e=>e.observer!==h.proposer);const good=other.filter(e=>passes(t,e));const bad=other.filter(e=>!passes(t,e));return {testId:t.id,status:good.length&&bad.length?"conflicting_reports":bad.length?"counterevidence_reported":good.length?"support_reported":es.length?"self_report_only":"untested",support:good.map(e=>e.id),counterevidence:bad.map(e=>e.id),selfReports:es.filter(e=>e.observer===h.proposer).map(e=>e.id)}});
     const states=results.map(r=>r.status);const status=states.includes("conflicting_reports")?"conflicting_reports":states.includes("counterevidence_reported")?"counterevidence_reported":states.length&&states.every(s=>s==="support_reported")?"support_reported_for_all_tests":"insufficient_evidence";
     return {hypothesisId:h.id,status,results,verified:false,limitations:["Evidence is supplied by callers; source authenticity, observer independence and experimental quality are not verified.","Passing a specified test does not establish truth, novelty or safety."],nextAction:status==="support_reported_for_all_tests"?"Independently authenticate sources and replicate before accepting the claim.":status==="counterevidence_reported"||status==="conflicting_reports"?"Investigate counterevidence and competing explanations; do not promote the claim.":"Collect independent observations for missing tests."}};
-  function run(name,args){obj(args,"arguments");switch(name){
+  function run(asked,args){obj(args,"arguments");const name=realName(asked);switch(name){
+    // A short tool list for the agent, the whole toolbox behind it. The same checks apply to a tool called this way.
+    case "hf_use":{const extra=Object.keys(args).filter(key=>key!=="tool"&&key!=="arguments");if(extra.length)fail("Unknown field "+extra[0]);const wanted=str(args.tool,"tool",100);if(realName(wanted)==="hf_use")fail("hf_use cannot call itself");return run(wanted,obj(args.arguments??{},"arguments"));}
+    case "hf_route":if(args.need!==undefined){const need=str(args.need,"need");if(Object.keys(args).some(key=>key!=="need"&&key!=="goal"))fail("Unknown field; pass need or goal");const found=searchTools(need,tools);return {need,tools:found,executionAuthorized:false,nextAction:found.length?`Call ${found[0].name}, directly or through hf_use.`:"No tool matches these words. Try other words, or pass a goal."};}return runInnovation(name,args);
     case "hf_experiment_register":return {...registerExperiment(args),timestamp:{basis:"caller-supplied",verified:false}};
     case "hf_source_ingest": {
       if (!Object.hasOwn(args, "base64") || Object.keys(args).some(key => key !== "base64" && key !== "metadata")) fail("Invalid source ingest arguments");

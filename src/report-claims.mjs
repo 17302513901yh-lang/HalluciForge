@@ -116,7 +116,7 @@ export function sentences(report) {
 
 // Clauses: "tests pass, but lint fails" holds two statements with different outcomes.
 const BREAK = /;|\u2014|\s-\s|\s\u2013\s|,?\s+\b(?:but|however|although|though|whereas|while|because|since|maar|echter|hoewel|terwijl|omdat|doordat)\b|,\s+(?=(?:and|en|which|so|dus|then|daarna)\b)|\.\s/gi;
-function clauses(sentence) {
+export function clauses(sentence) {
   const cover = sentence.text.replace(/`[^`]*`/g, (code) => "\u0001".repeat(code.length));
   const cuts = [...cover.matchAll(BREAK)].map((match) => match.index);
   // "committed the fix and pushed it" states two things; "lint and type checks are clean" states one.

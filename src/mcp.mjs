@@ -1,3 +1,4 @@
+import { realName } from "./tool-names.mjs";
 // MCP over stdio for both protocol generations. Older clients open with an initialize handshake; clients of
 // revision 2026-07-28 send their version with every request and may ask server/discover first.
 export const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -15,7 +16,7 @@ export function createServer({ name, version, tools, run }) {
 
   function call(params) {
     try {
-      if (!allowed.has(params?.name)) throw new Error(`Unknown tool: ${params?.name}. Available: ${[...allowed].join(", ")}`);
+      if (!allowed.has(realName(params?.name))) throw new Error(`Unknown tool: ${params?.name}. Available: ${[...allowed].join(", ")}`);
       const out = run(params.name, params.arguments ?? {});
       return { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out };
     } catch (error) {

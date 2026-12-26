@@ -11,7 +11,7 @@ import { gateClaims } from "./claim-gate.mjs";
 
 const MISS_KINDS = ["api", "tool", "package", "file", "feature", "parameter", "command", "setting", "fact", "citation", "person", "event", "number", "other"];
 const paths = (max, description) => list(text(500), 1, max, description);
-const record = object({
+export const record = object({
   id: id("Your label for this step, for example the tool-call id."),
   kind: choice(["command", "edit", "read", "tool"], "command: a shell command. edit: a file you wrote. read: a file you opened. tool: any other tool call."),
   command: text(8000, "For kind command: the full shell line. For kind tool: its arguments, if useful."),
@@ -37,7 +37,7 @@ const typedClaim = object({
   names: list(text(200), 1, 10, "For action_done: package or identifier. For absent: the name that was searched. For symbol_added and package_added: the name."),
   paths: paths(100, "For files_changed, only_changed and files_reviewed. For check_passed: the files that were checked."),
 }, ["id", "type", "text"]);
-const handoffClaim = (extra = {}) => object({ id: id(), text: text(2000), status: choice(STATUSES), evidence: list(text(500), 0, 20, "References that show it: run ids, URLs, file lines."), ...extra }, ["id", "text", "status"]);
+export const handoffClaim = (extra = {}) => object({ id: id(), text: text(2000), status: choice(STATUSES), evidence: list(text(500), 0, 20, "References that show it: run ids, URLs, file lines."), ...extra }, ["id", "text", "status"]);
 const jsonValue = { description: "Any JSON value." };
 
 const DEFINITIONS = [
