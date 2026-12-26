@@ -1,6 +1,6 @@
 import { innovationTools } from "./innovation.mjs";
 import { realityTools } from "./reality-tools.mjs";
-import { agentTools, ideaTools, researchTools } from "./research-tools.mjs";
+import { agentTools, ideaTools, researchTools, reviewTools } from "./research-tools.mjs";
 const text={type:"string",minLength:1,maxLength:2000};
 // Match the shorter runtime limits in core.mjs so schema-valid requests are not rejected.
 const domain={...text,maxLength:100},metric={...text,maxLength:200},unit={...text,maxLength:100};
@@ -29,6 +29,7 @@ tool("hf_compare","Compare alternative hypotheses under identical declared test 
 ,...researchTools
 ,...agentTools
 ,...ideaTools
+,...reviewTools
 ,tool("hf_use","Call any HalluciForge tool by name, also one that is not in your tool list. Find the name and its input with hf_route. The input is checked in the same way.",obj({tool:{type:"string",minLength:1,maxLength:100},arguments:{type:"object"}}))
 ];
 
@@ -39,7 +40,8 @@ export const PROFILES = {
   compact: ["hf_route", "hf_use", "hf_audit_report"],
   check: names(realityTools).filter((name) => ["hf_audit_report", "hf_check_quotes", "hf_check_calls", "hf_check_refs", "hf_check_handoff", "hf_group_answers"].includes(name)),
   forge: ["hf_mine", "hf_forge", "hf_gate", ...dossierTools],
-  agent: names(agentTools),
+  agent: [...names(agentTools), "hf_checkpoint"],
+  review: ["hf_check_quotes", "hf_source_check", "hf_measure_check", "hf_hypothesis_quality", "hf_science_review", "hf_bias_check", "hf_numeric_check"],
   invent: ["hf_mine", "hf_forge", "hf_gate", ...names(ideaTools)],
   research: [...names(researchTools), ...dossierTools],
   essential: names(realityTools),

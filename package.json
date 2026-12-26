@@ -73,6 +73,8 @@
     "src/report-audit.mjs",
     "src/report-claims.mjs",
     "src/research-tools.mjs",
+    "src/review-catalog.mjs",
+    "src/review-tools.mjs",
     "src/schema.mjs",
     "src/source-evidence.mjs",
     "src/statement-tools.mjs",
