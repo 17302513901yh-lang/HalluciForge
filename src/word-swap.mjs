@@ -55,13 +55,13 @@ export function wordSwap(a, b) {
   const [from, to] = [x.join(" "), y.join(" ")];
   // "Belgium exports steel" and "France exports steel": another subject, so both can be true.
   const subject = start === 0 || (start === 1 && ARTICLE.test(left[0]));
-  const other = { kind: "another_subject", detail: `"${from}" against "${to}"`, unsure: true };
+  const otherSubject = { kind: "another_subject", detail: `"${from}" against "${to}"`, unsure: true };
   if (x.length === 1 && y.length === 1) {
     const [m, n] = [number(from), number(to)];
-    if (m && n) return m[0] !== n[0] || m[1] === n[1] || (m[0] === "amount" && LABEL.test(left[start - 1] ?? "")) ? null : m[0] === "order" && subject ? other : { kind: "other_number", detail: `${from} against ${to}` };
-    for (const [name, members] of Object.entries(CLASSES)) if (members.includes(from) && members.includes(to)) return same(from, to) ? null : subject ? other : { kind: "other_value", detail: `Another ${name}: "${from}" against "${to}"` };
+    if (m && n) return m[0] !== n[0] || m[1] === n[1] || (m[0] === "amount" && LABEL.test(left[start - 1] ?? "")) ? null : m[0] === "order" && subject ? otherSubject : { kind: "other_number", detail: `${from} against ${to}` };
+    for (const [name, members] of Object.entries(CLASSES)) if (members.includes(from) && members.includes(to)) return same(from, to) ? null : subject ? otherSubject : { kind: "other_value", detail: `Another ${name}: "${from}" against "${to}"` };
   }
-  for (const [one, other] of OPPOSITE) for (const [p, q] of [[x, y], [y, x]]) if (p.some((word) => one.includes(word)) && q.some((word) => other.includes(word)) && !p.some((word) => other.includes(word)) && !q.some((word) => one.includes(word))) return subject && PEOPLE.test(from) ? other : { kind: "opposite_words", detail: `"${from}" against "${to}"` };
+  for (const [one, other] of OPPOSITE) for (const [p, q] of [[x, y], [y, x]]) if (p.some((word) => one.includes(word)) && q.some((word) => other.includes(word)) && !p.some((word) => other.includes(word)) && !q.some((word) => one.includes(word))) return subject && PEOPLE.test(from) ? otherSubject : { kind: "opposite_words", detail: `"${from}" against "${to}"` };
   // The same word in another form, or a small word, changes little.
   const root = (word) => word.replace(/(?:ing|ed|es|s|en|e)$/, "");
   if (x.every((word) => y.some((other) => root(other) === root(word))) || [...x, ...y].every((word) => word.length <= 3)) return null;

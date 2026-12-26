@@ -98,3 +98,9 @@ test("one author in many notations, and another author with the same surname", (
   for (const author of ["Elena Garcia Lopez", "E. Garcia Lopez", "Garcia Lopez E", "Garcia Lopez, E.", "Sean O’Brien", "Berg, T. van den", "Tim van den Berg", "Muller J", "J. Müller"]) assert.equal(verdict(author), "supported", author);
   for (const author of ["P. O'Brien", "Elena Garcia Marquez", "Lopez, P.", "Anna Schmidt", "Bergman, T."]) assert.equal(verdict(author), "contradicted", author);
 });
+
+test("runs that crashed cannot make a change look better", () => {
+  const input = { metrics: [frames(slow, fast)], claims: [{ id: "c", metric: "frame", says: "better" }] };
+  assert.equal(run("hf_measure_check", { ...input, failedRuns: { before: 0, after: 4 } }).claims[0].reason, "more_runs_failed");
+  assert.equal(run("hf_measure_check", { ...input, failedRuns: { before: 2, after: 2 } }).claims[0].verdict, "supported");
+});

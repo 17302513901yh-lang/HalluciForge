@@ -90,7 +90,7 @@ function shift(before, after, relative) {
   return { middle: middle(differences), low: skip ? differences[skip - 1] : null, high: skip ? differences[differences.length - skip] : null };
 }
 
-export function measureCheck({ metrics, claims = [], settings }) {
+export function measureCheck({ metrics, claims = [], settings, failedRuns }) {
   assertUnique(metrics, "metric");
   assertUnique(claims, "claim");
   const judged = new Map(metrics.map((metric) => {
@@ -107,6 +107,8 @@ export function measureCheck({ metrics, claims = [], settings }) {
     const state = !sure ? "no_clear_difference" : Math.sign(change.middle) === good ? "better" : "worse";
     return [metric.id, { id: metric.id, unit: metric.unit, before: round(middle(metric.before)), after: round(middle(metric.after)), change: { [relative ? "percent" : "absolute"]: round(change.middle), interval95: change.low === null ? null : [round(change.low), round(change.high)] }, state, ...(warnings.length ? { warnings } : {}), relative, raw: change }];
   }));
+  // A run that crashed has no value. When more of them drop out, the rest can look better while the program got worse.
+  const lost = failedRuns && failedRuns.after > failedRuns.before;
   const differ = settings ? Object.keys({ ...settings.before, ...settings.after }).filter((key) => JSON.stringify(settings.before[key]) !== JSON.stringify(settings.after[key])) : [];
   const others = differ.filter((key) => !(settings.changedOnPurpose ?? []).includes(key));
   const results = claims.map((claim) => {
@@ -121,13 +123,14 @@ export function measureCheck({ metrics, claims = [], settings }) {
       if (claim.percent > size[1]) return { id: claim.id, verdict: "overstated", reason: "more_than_measured", detail: `Measured: ${brief(Math.abs(metric.raw.middle))}%, at most ${brief(size[1])}%.` };
       if (claim.percent < size[0]) return { id: claim.id, verdict: "contradicted", reason: "less_than_measured", detail: `Measured: ${brief(Math.abs(metric.raw.middle))}%, at least ${brief(size[0])}%.` };
     }
+    if (lost && wanted === "better") return { id: claim.id, verdict: "overstated", reason: "more_runs_failed", detail: `The runs that are left are better, but ${failedRuns.after} failed after the change and ${failedRuns.before} before.` };
     return others.length ? { id: claim.id, verdict: "overstated", reason: "more_changed", detail: `The difference is there, but so is another setting: ${others.join(", ")}.` } : { id: claim.id, verdict: "supported", reason: "outside_noise", detail: `95% interval: ${span(metric.change.interval95)}${metric.relative ? "%" : ` ${metric.unit}`}.` };
   });
   const list = [...judged.values()].map(({ raw, relative, ...entry }) => entry);
   const worse = list.filter((entry) => entry.state === "worse").map((entry) => entry.id);
   const quiet = worse.filter((id) => !claims.some((claim) => claim.metric === id && claim.says === "worse"));
   const bad = results.find((entry) => entry.verdict !== "supported");
-  return { schemaVersion: 1, metrics: list, claims: results, worse, ...(quiet.length ? { notMentioned: quiet } : {}), otherSettingsThatDiffer: others, nextAction: quiet.length ? `Mention that ${quiet[0]} got worse, or repair it.` : bad ? `"${bad.id}": ${bad.detail}` : others.length ? `Measure again with the same ${others[0]}.` : !claims.length ? "Pass what you want to say as claims." : "Say it with the interval, the number of runs and the machine.", limitations: ["The runs are yours. This does not see how they were made.", "The interval covers chance between runs on this machine, not other machines.", metrics.length > 5 ? `With ${metrics.length} metrics, one can stand out by chance.` : "Alternate before and after when you measure, so that a slow drift does not look like a change."] };
+  return { schemaVersion: 1, metrics: list, claims: results, ...(lost ? { moreRunsFailed: failedRuns } : {}), worse, ...(quiet.length ? { notMentioned: quiet } : {}), otherSettingsThatDiffer: others, nextAction: quiet.length ? `Mention that ${quiet[0]} got worse, or repair it.` : bad ? `"${bad.id}": ${bad.detail}` : others.length ? `Measure again with the same ${others[0]}.` : !claims.length ? "Pass what you want to say as claims." : "Say it with the interval, the number of runs and the machine.", limitations: ["The runs are yours. This does not see how they were made. Pass failedRuns for runs that gave no value.", "The interval covers chance between runs on this machine, not other machines.", metrics.length > 5 ? `With ${metrics.length} metrics, one can stand out by chance.` : "Alternate before and after when you measure, so that a slow drift does not look like a change."] };
 }
 
 const QUALITY = [

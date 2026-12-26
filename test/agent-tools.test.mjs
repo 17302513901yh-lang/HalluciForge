@@ -167,7 +167,7 @@ test("two sentences that differ in one place: excluded, unknown, or simply anoth
   for (const [a, b, kind] of [
     ["The team has five members.", "The team has 7 members.", "other_number"], ["The factory is in Belgium.", "The factory is in France.", "other_value"], ["He stood near the exit.", "He stood far from the exit.", "opposite_words"],
     ["All samples were tested.", "Two samples were not tested.", "all_against_some"], ["None of the tests failed.", "Three of the tests failed.", "none_against_some"], ["The soup contains celery today.", "The soup contains leek today.", "look"],
-    ["Belgium exports steel to Norway.", "France exports steel to Norway.", "look"], ["The man was ill.", "The woman was ill.", "look"], ["The call takes 3 seconds.", "The call takes three seconds.", "none"], ["Step 3 is done.", "Step 4 is done.", "none"],
+    ["Belgium exports steel to Norway.", "France exports steel to Norway.", "look"], ["The man was ill yesterday evening.", "The woman was ill yesterday evening.", "look"], ["The call takes 3 seconds.", "The call takes three seconds.", "none"], ["Step 3 is done.", "Step 4 is done.", "none"],
     ["De winkel is op zondag open.", "De winkel is op maandag gesloten.", "none"], ["Nobody was hurt that day.", "No one was hurt that day.", "none"], ["All samples were tested.", "Two samples were tested twice.", "none"],
   ]) assert.equal(clash(a, b), kind, `${a} / ${b}`);
 });
