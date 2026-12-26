@@ -29,11 +29,12 @@ Text-only map of HalluciForge 0.4.0, checked against the files in `src/`. All en
  │    └─ hf_group_answers ► src/consensus.mjs         shared text helpers: src/text.mjs
  ├─ research ───────────────► src/research-tools.mjs  (schemas, validation in src/schema.mjs)
  │    ├─ hf_evidence_graph ► src/evidence-graph.mjs   └─ hf_information_value ► src/information-value.mjs
+ │    ├─ hf_hypothesis_tree ► src/hypothesis-tree.mjs  └─ hf_unexpected_result ► src/unexpected-result.mjs
  └─ any other name ───────────► src/innovation.mjs  runInnovation()
                                 ├─ hf_epistemic_split ► src/epistemic-split.mjs
                                 └─ hf_provenance links ► src/evidence-links.mjs
 
- src/tools.mjs: 8 core + 13 innovation + 9 check and idea + 2 research schemas = 32 tools, and the --tools profiles
+ src/tools.mjs: 8 core + 13 innovation + 9 check and idea + 4 research schemas = 34 tools, and the --tools profiles
  src/paired-summary.mjs: internal helper for bench/frozen-pairs.mjs, not a tool
 ```
 
@@ -48,7 +49,7 @@ Text-only map of HalluciForge 0.4.0, checked against the files in `src/`. All en
 ## Check it yourself
 
 ```sh
-node src/cli.mjs tools | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).length))'   # 32
+node src/cli.mjs tools | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).length))'   # 34
 echo '{"id":"h1","domain":"education","observation":"long practice sessions","claim":"shorter sessions improve completion","proposer":"researcher"}' | node src/cli.mjs hf_capture
 node -e 'import("./src/core.mjs").then(m=>console.log(Object.keys(m)))'   # [ 'run' ]
 npm test

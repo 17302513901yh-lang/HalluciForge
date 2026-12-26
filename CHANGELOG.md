@@ -9,8 +9,10 @@
 - Decision `fix_source` in `hf_mine`: the name came from the text that agents read, so correct the text.
 - `hf_evidence_graph` traces a conclusion back to its sources, observations and experiments. It finds circular support, many reports with one origin, conclusions that hold only under an assumption, and what falls when one source is wrong or retracted.
 - `hf_information_value` ranks possible checks by the uncertainty they remove for their cost. It shows checks that come out the same either way and checks that cannot change a decision.
+- `hf_hypothesis_tree` keeps the history of an idea: proposed, refined, narrowed, merged, countered, retracted, restored. Counterevidence stays when the wording changes, and a history that was edited afterwards is refused.
+- `hf_unexpected_result` sorts surprising results. Wrong units, single odd values and too few repeats come first; only what is left becomes an open question.
 - `hf_group_answers` counts how many agreeing answers are separate. Answers that share a model, a source, a text, or that had seen each other count once.
-- The tool profile `research`, and the goals `trace_evidence` and `next_check` in `hf_route`.
+- The tool profile `research`, and the goals `trace_evidence`, `next_check`, `revise` and `surprise` in `hf_route`.
 - Typed claims `only_changed`, `symbol_added` and `package_added`.
 - `bench/external.mjs` scores the report check on two benchmarks written by other people. [Results, also the poor ones](docs/benchmarks.md).
 
