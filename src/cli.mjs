@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import manifest from "../package.json" with { type: "json" };
 import { run } from "./core.mjs";
 import { createServer, handleLine } from "./mcp.mjs";
 import { FORMATS } from "./tool-formats.mjs";
 import { PROFILES, selectTools } from "./tools.mjs";
 
-const HELP = `halluciforge tools | mcp | audit | scan | mine | hook | <tool-name>
+const HELP = `halluciforge tools | mcp | audit | scan | misses | mine | hook | <tool-name>
 Pass JSON arguments via stdin.
 
   halluciforge mcp [--tools ${Object.keys(PROFILES).join("|")}]      start the MCP server (stdio)
   halluciforge tools [--tools ...] [--format ${Object.keys(FORMATS).join("|")}]
   halluciforge audit <transcript> [--report file] [--diff file] [--format auto|claude-code|anthropic|openai|records] [--json]
   halluciforge scan <folder> [--json]                 find imports that nothing declares
+  halluciforge misses <transcript> [--ledger file] [--session id] [--model name]
+                                                      list names in a session that turned out not to exist
   halluciforge mine <misses.jsonl> [--existing file]  rank collected misses
   halluciforge hook claude-code                       Stop hook, reads the hook JSON from stdin
   halluciforge <tool-name> < arguments.json           run one tool
@@ -92,6 +94,22 @@ async function main() {
     if (result.problems.length) process.exitCode = 1;
     return;
   }
+  if (mode === "misses") {
+    const { _: [file], ledger, session: label, model: named, format } = options(rest, { ledger: "value", session: "value", model: "value", format: "value" });
+    if (!file) throw new Error("misses needs a transcript file, or - for stdin");
+    const { readTranscript } = await import("./transcript.mjs");
+    const { extractMisses } = await import("./miss-extract.mjs");
+    const source = file === "-" ? await stdin() : readFileSync(file, "utf8");
+    const read = readTranscript(source, format);
+    const { createHash } = await import("node:crypto");
+    // Without a session id, the content itself is the label, so that reading a file twice does not count twice.
+    const id = (label ?? read.session ?? `log-${createHash("sha256").update(source).digest("hex").slice(0, 12)}`).replace(/[^\w.:-]/g, "-").slice(0, 80);
+    const known = new Set(ledger && existsSync(ledger) ? readRows(ledger).map((miss) => miss.id) : []);
+    const lines = extractMisses({ id, model: named ?? read.model, prompt: read.prompt, records: read.records }).filter((miss) => !known.has(miss.id)).map((miss) => JSON.stringify(miss) + "\n").join("");
+    if (ledger) appendFileSync(ledger, lines);
+    process.stdout.write(lines);
+    return;
+  }
   if (mode === "mine") {
     const { _: [file], existing } = options(rest, { existing: "value" });
     if (!file) throw new Error("mine needs a file with one miss per line");
@@ -133,5 +151,5 @@ const printScan = (result) => [
 
 try { await main(); } catch (error) {
   console.error(error.message);
-  process.exitCode = mode === "audit" || mode === "scan" ? 2 : 1;
+  process.exitCode = ["audit", "scan", "misses"].includes(mode) ? 2 : 1;
 }

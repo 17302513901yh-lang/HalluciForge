@@ -12,6 +12,7 @@ Text-only map of HalluciForge 0.4.0, checked against the files in `src/`. All en
       │                      ├─ halluciforge audit <file>    src/transcript.mjs ──────► hf_audit_report
       │                      ├─ halluciforge hook claude-code src/stop-hook.mjs ──────► the same audit
       │                      └─ halluciforge scan <folder>   src/import-scan.mjs (reads files, offline)
+      │                      ├─ halluciforge misses <file>   src/transcript.mjs ► src/miss-extract.mjs
       └───────────────┬────────────────────────────────────────────────┘
                       ▼
  src/core.mjs  run(name, args): stateless, no network, no files
@@ -21,7 +22,7 @@ Text-only map of HalluciForge 0.4.0, checked against the files in `src/`. All en
  ├─ checks and ideas ─────────► src/reality-tools.mjs  (schemas, validation in src/schema.mjs)
  │    ├─ hf_audit_report  ► src/report-audit.mjs ► src/report-claims.mjs (wording), src/execution-record.mjs (facts),
  │    │                                               src/diff-evidence.mjs (the diff that the caller passes as text)
- │    ├─ hf_check_quotes  ► src/quote-check.mjs       ├─ hf_mine  ► src/miss-mining.mjs
+ │    ├─ hf_check_quotes  ► src/quote-check.mjs       ├─ hf_mine  ► src/miss-mining.mjs, src/miss-extract.mjs
  │    ├─ hf_check_calls   ► src/call-check.mjs        ├─ hf_forge ► src/idea-forge.mjs
  │    ├─ hf_check_refs    ► src/ref-check.mjs         └─ hf_gate  ► src/claim-gate.mjs
  │    ├─ hf_check_handoff ► src/handoff-check.mjs

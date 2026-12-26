@@ -52,8 +52,10 @@ function collector() {
   const records = [];
   const open = new Map();
   let report = "";
+  let prompt = "";
   let count = 0;
   return {
+    asked(value) { if (!prompt && value.trim()) prompt = value.slice(0, 40000); },
     call(callId, name, args) {
       count += 1;
       const made = toRecords(`step-${count}`, String(name ?? "tool"), parseArguments(args));
@@ -64,7 +66,7 @@ function collector() {
     say(value) { if (value.trim()) report = value; },
     done() {
       // A call without a result was interrupted or refused: it is not evidence.
-      return { records: records.filter((record) => record.output !== undefined || record.ok !== undefined || record.exitCode !== undefined), report };
+      return { records: records.filter((record) => record.output !== undefined || record.ok !== undefined || record.exitCode !== undefined), report, prompt };
     },
   };
 }
@@ -76,7 +78,7 @@ function anthropicMessages(messages) {
     if (message.role === "assistant") {
       for (const part of content) if (part.type === "tool_use") out.call(part.id, part.name, part.input);
       out.say(content.filter((part) => part.type === "text").map((part) => part.text).join("\n"));
-    } else for (const part of content) if (part.type === "tool_result") out.result(part.tool_use_id, plain(part.content), Boolean(part.is_error));
+    } else for (const part of content) if (part.type === "text") out.asked(part.text ?? ""); else if (part.type === "tool_result") out.result(part.tool_use_id, plain(part.content), Boolean(part.is_error));
   }
   return out.done();
 }
@@ -95,10 +97,10 @@ function openaiMessages(messages) {
     } else if (item.role === "assistant") {
       for (const call of item.tool_calls ?? []) out.call(call.id, call.function?.name, call.function?.arguments);
       out.say(plain(item.content));
-    } else if (item.role === "tool") out.result(item.tool_call_id, plain(item.content), undefined);
+    } else if (item.role === "user") out.asked(plain(item.content));
+    else if (item.role === "tool") out.result(item.tool_call_id, plain(item.content), undefined);
   }
-  const { records, report } = out.done();
-  return { records, report };
+  return out.done();
 }
 
 export function readTranscript(source, format = "auto") {
@@ -109,7 +111,8 @@ export function readTranscript(source, format = "auto") {
   if (kind === "claude-code") {
     // Subagents write to the same file; their steps count, their messages are not the final report.
     const messages = rows.filter((row) => (row.type === "assistant" || row.type === "user") && row.message).map((row) => (row.isSidechain && row.type === "assistant" && Array.isArray(row.message.content) ? { ...row.message, content: row.message.content.filter((part) => part.type !== "text") } : row.message));
-    return { format: kind, ...anthropicMessages(messages) };
+    const model = messages.findLast((message) => message.role === "assistant" && message.model)?.model;
+    return { format: kind, ...anthropicMessages(messages), ...(model ? { model } : {}), session: rows.find((row) => row.sessionId)?.sessionId };
   }
   return { format: kind, ...(kind === "openai" ? openaiMessages(rows) : anthropicMessages(rows)) };
 }
