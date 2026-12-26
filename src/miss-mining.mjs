@@ -22,6 +22,14 @@ const NOISE = new Set(["the", "a", "an", "of", "for", "by", "with", "sync", "asy
 const canon = (name) => [...new Set(nameTokens(name).filter((token) => !NOISE.has(token)).map((token) => CANON.get(token) ?? singular(token)))].sort();
 const singular = (token) => (token.length > 3 && token.endsWith("s") && !token.endsWith("ss") ? token.slice(0, -1) : token);
 
+// The part of a name that says what it does: fade_out in AudioStreamPlayer.fade_out, --fix-all in "eslint --fix-all".
+// Two methods of one class share a long prefix, and that says nothing about whether they do the same thing.
+const member = (name) => (/\(([^()]+)\)$/.exec(name)?.[1] ?? name.replace(/\(\)$/, "").split(/(?:[.:/#]|\s)+/).filter(Boolean).at(-1) ?? name);
+const memberScore = (a, b) => {
+  const [left, right] = [canon(a), canon(b)];
+  return left.length && left.join(" ") === right.join(" ") ? 1 : Math.max(jaccard(left, right), shapeSimilarity(nameShape(a), nameShape(b)));
+};
+
 // Which kinds can become something you build, and which kinds may never be built from a repeated mistake.
 const BUILDABLE = new Set(["api", "tool", "feature", "parameter", "command", "setting", "file", "other"]);
 const FACTUAL = new Set(["fact", "citation", "person", "event", "number"]);
@@ -40,7 +48,7 @@ export function mineMisses({ misses: given = [], sessions: logs = [], existing =
     let home = bySpelling.get(key);
     if (!home && tokens.length) {
       const shape = nameShape(miss.name);
-      home = clusters.find((cluster) => cluster.kind === miss.kind && alike(cluster, shape, tokens));
+      home = clusters.find((cluster) => cluster.kind === miss.kind && alike(cluster, shape, tokens) && memberScore(member(cluster.name), member(miss.name)) >= 0.75);
       if (!home) clusters.push(home = { kind: miss.kind, tokens, name: miss.name, shape, members: [] });
     } else if (!home) clusters.push(home = { kind: miss.kind, tokens, name: miss.name, shape: nameShape(miss.name), members: [] });
     bySpelling.set(key, home);
@@ -100,7 +108,8 @@ function bestTarget(cluster, purposes, targets) {
   let best = null;
   for (const target of targets) {
     if (target.kind && target.kind !== cluster.kind) continue;
-    const byName = target.tokens.join(" ") === cluster.tokens.join(" ") ? 1 : Math.max(jaccard(cluster.tokens, target.tokens), shapeSimilarity(cluster.shape, target.shape));
+    const whole = target.tokens.join(" ") === cluster.tokens.join(" ") ? 1 : Math.max(jaccard(cluster.tokens, target.tokens), shapeSimilarity(cluster.shape, target.shape));
+    const byName = Math.min(whole, memberScore(member(cluster.name), member(target.name)));
     const byPurpose = target.description && purposes.length ? Math.max(...purposes.map((purpose) => overlap(purpose, target.description))) : 0;
     const score = Math.max(byName, byPurpose);
     if (!best || score > best.score) best = { name: target.name, score, byName: round(byName), byPurpose: round(byPurpose) };
@@ -110,10 +119,10 @@ function bestTarget(cluster, purposes, targets) {
 
 // Which existing names together cover the words of the missing one: the start of an answer to "can this be built?".
 function existingParts(cluster, targets) {
-  let open = [...cluster.tokens];
+  let open = canon(member(cluster.name));
   const use = [];
   while (open.length && use.length < 4) {
-    const best = targets.filter((target) => !use.includes(target.name) && target.kind !== "package").map((target) => ({ name: target.name, covers: open.filter((token) => target.tokens.includes(token)), extra: target.tokens.length })).filter((entry) => entry.covers.length).sort((a, b) => b.covers.length - a.covers.length || a.extra - b.extra || (a.name < b.name ? -1 : 1))[0];
+    const best = targets.filter((target) => !use.includes(target.name) && target.kind !== "package").map((target) => ({ name: target.name, covers: open.filter((token) => canon(member(target.name)).includes(token)), extra: target.tokens.length })).filter((entry) => entry.covers.length).sort((a, b) => b.covers.length - a.covers.length || a.extra - b.extra || (a.name < b.name ? -1 : 1))[0];
     if (!best) break;
     use.push(best.name);
     open = open.filter((token) => !best.covers.includes(token));

@@ -29,7 +29,7 @@ test("the skill names only tools that exist", async () => {
 });
 
 test("links in the documentation lead to files", () => {
-  for (const path of ["README.md", "docs/agents.md", "docs/hard-problems.md", "docs/benchmarks.md", "docs/architecture.md"]) {
+  for (const path of ["README.md", "docs/agents.md", "docs/hard-problems.md", "docs/benchmarks.md", "docs/architecture.md", "docs/competition.md", "docs/discovery.md", "docs/guide.md"]) {
     const folder = path.includes("/") ? "docs/" : "";
     for (const [, target] of readFileSync(root + path, "utf8").matchAll(/\]\((?!https?:|#)([^)#\s]+)/g)) assert.ok(existsSync(root + folder + target), `${path}: ${target}`);
   }

@@ -1,6 +1,6 @@
 # Guide: hypotheses, evidence and the other 21 tools
 
-The [README](../README.md) covers the nine tools for checks and ideas. This page covers the rest: writing down a hypothesis, testing it, and keeping the evidence with it.
+The [README](../README.md) covers the nine tools for checks and ideas, and [another page](discovery.md) the six for research. This page covers the rest: writing down a hypothesis, testing it, and keeping the evidence with it.
 
 ## Hypothesis dossiers
 The tools in this section share one core with the checks above, across SDK, CLI and MCP. The caller (human or AI) supplies observations, hypotheses and measurements. The engine does not generate ideas with an embedded model or authenticate external sources. No credentials, network calls, automatic code execution or paid API.

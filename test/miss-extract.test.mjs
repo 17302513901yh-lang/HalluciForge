@@ -94,3 +94,20 @@ test("the command appends each session to a ledger once, and mine reads it", () 
     assert.equal(JSON.parse(mined.stdout).opportunities[0].decision, "watch");
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
+
+test("two methods of one class are not the same thing", () => {
+  const sessions = ["a", "b", "c"].map((id, index) => ({ id, model: `m${index}`, records: [step("Invalid call. Nonexistent function 'fade_out' in base 'AudioStreamPlayer'.")] }));
+  const existing = [{ kind: "api", name: "AudioStreamPlayer.stop" }, { kind: "api", name: "AudioStreamPlayer.play" }];
+  assert.equal(run("hf_mine", { sessions, existing }).opportunities[0].decision, "build_candidate");
+  assert.equal(run("hf_mine", { sessions, existing: [{ kind: "api", name: "AudioStreamPlayer.fadeOut" }] }).opportunities[0].decision, "add_alias");
+  const two = run("hf_mine", { misses: [{ id: "1", kind: "api", name: "VeryLongControllerName.fade" }, { id: "2", kind: "api", name: "VeryLongControllerName.seek" }] });
+  assert.equal(two.opportunities.length, 2);
+});
+
+test("the documented example runs from start to end", () => {
+  const done = spawnSync(process.execPath, [fileURLToPath(new URL("../examples/invention.mjs", import.meta.url))], { encoding: "utf8" });
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /build_candidate/);
+  assert.match(done.stdout, /Worth nothing: ask-agents-again/);
+  assert.match(done.stdout, /one_origin/);
+});

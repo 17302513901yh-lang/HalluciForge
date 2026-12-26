@@ -1,6 +1,6 @@
 {
   "name": "halluciforge",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Checks what an AI agent claims against what really happened, and turns what it invented into testable ideas. Local, no model, no network.",
   "keywords": [
     "ai-agents",
