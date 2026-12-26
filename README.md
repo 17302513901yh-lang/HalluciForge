@@ -23,10 +23,10 @@ NOT JUDGED The limiter follows the design document.
 
 ## Start
 
-Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.4.0/examples/session.json) as `session.json`, then open a terminal in that folder:
+Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.5.0/examples/session.json) as `session.json`, then open a terminal in that folder:
 
 ```sh
-npx halluciforge@0.4.0 audit session.json
+npx halluciforge@0.5.0 audit session.json
 ```
 
 This reports two contradicted claims (the failed tests and stale build), one unproven push, and an intentional exit code of 1. The first run may download the package; the audit itself runs locally without a model or API key.
@@ -37,16 +37,16 @@ Claude Code, with a skill, the tools and a check on every final message:
 /plugin install halluciforge --marketplace laaielichter/halluciforge
 ```
 
-Check a report against the changes too (from a clone, until the next release):
+Check a report against the changes too:
 
 ```sh
 git add -N . && git diff HEAD > change.patch
-node src/cli.mjs audit session.jsonl --diff change.patch
+npx halluciforge@0.5.0 audit session.jsonl --diff change.patch
 ```
 
 Any other MCP client: clone this repository and start `node /path/to/HalluciForge/src/cli.mjs mcp --tools essential`. [Setup for Codex, Cursor, VS Code, Gemini CLI and agents without MCP](docs/agents.md).
 
-This source is version 0.5.0, with 36 tools. [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions) shows which version is published.
+Version 0.5.0 has 36 tools and is available on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions).
 
 ## What it checks
 
