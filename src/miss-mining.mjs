@@ -1,3 +1,4 @@
+import { extractMisses } from "./miss-extract.mjs";
 import { assertUnique } from "./schema.mjs";
 import { jaccard, nameShape, nameTokens, round, shapeSimilarity, words } from "./text.mjs";
 
@@ -25,7 +26,9 @@ const singular = (token) => (token.length > 3 && token.endsWith("s") && !token.e
 const BUILDABLE = new Set(["api", "tool", "feature", "parameter", "command", "setting", "file", "other"]);
 const FACTUAL = new Set(["fact", "citation", "person", "event", "number"]);
 
-export function mineMisses({ misses, existing = [], thresholds = {} }) {
+export function mineMisses({ misses: given = [], sessions: logs = [], existing = [], thresholds = {} }) {
+  assertUnique(logs, "session");
+  const misses = [...given, ...logs.flatMap(extractMisses)];
   assertUnique(misses, "miss");
   const minSessions = thresholds.sessions ?? 3;
   const minModels = thresholds.models ?? 2;
@@ -52,10 +55,22 @@ export function mineMisses({ misses, existing = [], thresholds = {} }) {
     const purposes = [...new Set(members.map((miss) => miss.purpose).filter(Boolean))].slice(0, 5);
     const evidence = { occurrences: members.length, sessions: sessions.size || null, models: models.size || null };
     const near = bestTarget(cluster, purposes, targets);
-    const recurring = sessions.size >= minSessions || models.size >= minModels || (!sessions.size && !models.size && members.length >= minSessions);
-    return { name: names[0].name, kind: cluster.kind, variants: names.slice(0, 8), evidence, purposes, ...decide(cluster, near, recurring, evidence), missIds: members.map((miss) => miss.id) };
+    // A name that the agent had just read was not thought up by the agent. It says something about that text.
+    const read = members.filter((miss) => miss.seenIn);
+    const own = members.filter((miss) => !miss.seenIn);
+    const ownSessions = new Set(own.map((miss) => miss.session).filter(Boolean));
+    const ownModels = new Set(own.map((miss) => miss.model).filter(Boolean));
+    const recurring = read.length ? ownSessions.size >= minSessions || ownModels.size >= minModels : sessions.size >= minSessions || models.size >= minModels || (!sessions.size && !models.size && members.length >= minSessions);
+    const sharedCauses = [
+      ...(read.length ? [{ cause: "named_in_input", misses: read.length, where: [...new Set(read.map((miss) => `${miss.session ?? "session"}/${miss.seenIn}`))].slice(0, 5) }] : []),
+      ...(members.length > 1 && sessions.size === 1 ? [{ cause: "one_session" }] : []),
+      ...(sessions.size > 1 && models.size === 1 ? [{ cause: "one_model" }] : []),
+    ];
+    const decision = decide(cluster, near, recurring, evidence, read.length * 2 > members.length ? read.length : 0);
+    const parts = decision.decision === "build_candidate" ? existingParts(cluster, targets) : null;
+    return { name: names[0].name, kind: cluster.kind, variants: names.slice(0, 8), evidence, purposes, ...decision, ...(sharedCauses.length ? { sharedCauses } : {}), ...(parts ? { parts } : {}), missIds: members.map((miss) => miss.id) };
   });
-  const order = { guard: 0, build_candidate: 1, add_alias: 2, document: 3, correct_misconception: 4, verify_or_drop: 5, watch: 6 };
+  const order = { guard: 0, build_candidate: 1, add_alias: 2, document: 3, fix_source: 4, correct_misconception: 5, verify_or_drop: 6, watch: 7 };
   opportunities.sort((a, b) => order[a.decision] - order[b.decision] || weight(b) - weight(a) || (a.name < b.name ? -1 : 1));
   const counts = {};
   for (const entry of opportunities) counts[entry.decision] = (counts[entry.decision] ?? 0) + 1;
@@ -64,9 +79,10 @@ export function mineMisses({ misses, existing = [], thresholds = {} }) {
     misses: misses.length,
     counts,
     opportunities,
+    ...(logs.length ? { extracted: misses.slice(given.length) } : {}),
     demandEstablished: false,
     nextAction: "Take one build_candidate or add_alias to hf_forge for a contract and a failing test. Ask users before building: repetition by agents is a signal, not proof of demand.",
-    limitations: ["Groups names by their words and common verb synonyms; read the variants before acting.", "Counts come from the misses you supplied. Without session and model labels, one looping agent can look like a trend."],
+    limitations: ["Groups names by their words and common verb synonyms; read the variants before acting.", "Counts come from the misses you supplied. Without session and model labels, one looping agent can look like a trend.", "Different models can share training data. That several of them expect a name does not make them independent witnesses.", ...(logs.length ? ["From a session, only error messages that name the missing thing are read. A missing module is not counted, because a real package that is not installed looks the same."] : [])],
   };
 }
 
@@ -92,6 +108,19 @@ function bestTarget(cluster, purposes, targets) {
   return best;
 }
 
+// Which existing names together cover the words of the missing one: the start of an answer to "can this be built?".
+function existingParts(cluster, targets) {
+  let open = [...cluster.tokens];
+  const use = [];
+  while (open.length && use.length < 4) {
+    const best = targets.filter((target) => !use.includes(target.name) && target.kind !== "package").map((target) => ({ name: target.name, covers: open.filter((token) => target.tokens.includes(token)), extra: target.tokens.length })).filter((entry) => entry.covers.length).sort((a, b) => b.covers.length - a.covers.length || a.extra - b.extra || (a.name < b.name ? -1 : 1))[0];
+    if (!best) break;
+    use.push(best.name);
+    open = open.filter((token) => !best.covers.includes(token));
+  }
+  return use.length ? { use, notCovered: open } : null;
+}
+
 // Share of the meaningful purpose words that the description also uses.
 const COMMON = new Set("the a an of to in on for and or with from by is are be that this it as at into get gets use used using een het de van in op voor en met".split(" "));
 function overlap(purpose, description) {
@@ -100,7 +129,7 @@ function overlap(purpose, description) {
   return wanted.length >= 2 ? wanted.filter((word) => offered.has(word)).length / wanted.length : 0;
 }
 
-function decide(cluster, near, recurring, evidence) {
+function decide(cluster, near, recurring, evidence, fromInput) {
   const seen = `${evidence.occurrences} time${evidence.occurrences === 1 ? "" : "s"}${evidence.sessions ? `, ${evidence.sessions} session${evidence.sessions === 1 ? "" : "s"}` : ""}${evidence.models ? `, ${evidence.models} model${evidence.models === 1 ? "" : "s"}` : ""}`;
   if (cluster.kind === "package")
     return { decision: "guard", why: `Seen ${seen}. Attackers register package names that models invent, so this name can turn into malware at any time.`, action: "Never install it. Block the name in your agents, use a package you already trust, or write the small helper yourself.", ...(near && near.score >= 0.75 ? { closestExisting: near.name } : {}) };
@@ -108,6 +137,7 @@ function decide(cluster, near, recurring, evidence) {
     return recurring
       ? { decision: "correct_misconception", why: `The same false statement came back: ${seen}.`, action: "If it is about your own product or subject, publish a clear correction where agents read it. Never repeat it as fact." }
       : { decision: "verify_or_drop", why: `Seen ${seen}.`, action: "Find a real source or leave it out. A false fact is never a feature." };
+  if (fromInput && !recurring) return { decision: "fix_source", why: `Seen ${seen}. In ${fromInput} of them the name stood in text that the agent had read first.`, action: "Look at that text: it may be out of date or wrong. Correct it before you build or alias anything.", ...(near && near.score >= 0.4 ? { closestExisting: near.name } : {}) };
   if (near && near.byName >= 0.75) return { decision: "add_alias", why: `Seen ${seen}. It is almost the same as ${near.name}.`, action: `Accept the name as an alias of ${near.name}, or name ${near.name} in the error message.`, closestExisting: near.name };
   if (near && near.byPurpose >= 0.6) return { decision: "document", why: `Seen ${seen}. ${near.name} seems to do this under another name.`, action: `Mention this purpose in the description of ${near.name}, so agents find it.`, closestExisting: near.name };
   if (recurring && BUILDABLE.has(cluster.kind)) return { decision: "build_candidate", why: `Seen ${seen}, and nothing supplied does this.`, action: "Work it out with hf_forge and test the need with a real user.", ...(near && near.score >= 0.4 ? { closestExisting: near.name } : {}) };

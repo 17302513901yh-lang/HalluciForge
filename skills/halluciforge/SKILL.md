@@ -46,8 +46,8 @@ Call `hf_check_handoff` with what you received and what you pass on. Keep every 
 
 An invention is never a fact, but the need behind it can be real.
 
-1. Keep the misses that the checks return.
-2. `hf_mine` ranks them: guard, build candidate, add alias, document, correct a misconception, verify or drop, watch.
+1. Keep the misses that the checks return, or pass whole sessions to `hf_mine` as `sessions`: it reads the names from the error messages.
+2. `hf_mine` ranks them: guard, build candidate, add alias, document, fix the source, correct a misconception, verify or drop, watch. Read `sharedCauses` before you call something a need.
 3. `hf_forge` works one of them out: questions with a stop rule, a failing test for code, or input for `hf_capture` and `hf_plan`.
 4. `hf_gate` shows which conclusions rest on something unproven. Use stage `explore` early, `choose` when you pick, `deliver` before you hand over.
 

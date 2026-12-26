@@ -140,9 +140,19 @@ A diff that leaves out part of the work gives false alarms: a file that is ignor
 
 ## Collect misses over time
 
+A finished session holds the best evidence of what an agent expected to exist: the error messages. This lists each invented function, option, tool, command or package once, and adds it to a file:
+
 ```sh
-node src/cli.mjs hf_check_refs --ledger misses.jsonl < arguments.json
+node src/cli.mjs misses session.jsonl --ledger misses.jsonl
 node src/cli.mjs mine misses.jsonl
 ```
 
-Nothing is stored unless you name a file with `--ledger`. Add `session` and `model` to the lines yourself if you have them: without those, one agent in a loop looks like a trend.
+It reads messages from Node.js, TypeScript, Python, Go, Rust, C#, Godot, npm, pip, cargo, git and shells. Reading the same session twice does not count twice. When the name stood in text that the agent had read before, `mine` advises to fix that text (`fix_source`) instead of building the feature. A missing module is not counted: a real package that is not installed gives the same message.
+
+Checks can add their misses to the same file:
+
+```sh
+node src/cli.mjs hf_check_refs --ledger misses.jsonl < arguments.json
+```
+
+Nothing is stored unless you name a file with `--ledger`. For these lines, add `session` and `model` to the lines yourself if you have them: without those, one agent in a loop looks like a trend.

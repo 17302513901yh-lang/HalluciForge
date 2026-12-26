@@ -106,13 +106,17 @@ const DEFINITIONS = [
   },
   {
     name: "hf_mine", group: "forge", title: "Mine misses for useful ideas",
-    description: "Turn collected misses (tools, functions, features and facts that agents invented) into ranked decisions: guard, build candidate, add alias, document, correct a misconception, verify or drop, watch. Groups different spellings, and weighs separate sessions and models above raw counts. Package names are always guarded, never installed.",
+    description: "Turn collected misses (tools, functions, features and facts that agents invented) into ranked decisions: guard, build candidate, add alias, document, fix the source, correct a misconception, verify or drop, watch. Pass misses, or whole sessions: then the misses are read from error messages such as 'unknown option' or 'has no attribute'. Shows shared causes, and which existing parts cover a missing name. Groups different spellings, and weighs separate sessions and models above raw counts. Package names are always guarded, never installed.",
     schema: object({
-      misses: list(object({ id: id(), kind: choice(MISS_KINDS), name: text(300), purpose: text(500, "What the agent was trying to do."), session: text(100), model: text(100) }, ["id", "kind", "name"]), 1, 2000),
+      misses: list(object({ id: id(), kind: choice(MISS_KINDS), name: text(300), purpose: text(500, "What the agent was trying to do."), session: text(100), model: text(100), seenIn: text(100, "Where the agent had read this name before using it, if it did."), recordId: text(100) }, ["id", "kind", "name"]), 0, 2000),
+      sessions: list(object({ id: id(), model: text(100), prompt: { type: "string", maxLength: 40000, description: "What the agent was asked." }, records: list(record, 0, 1000, "As for hf_audit_report, oldest first.") }, ["id", "records"]), 0, 50),
       existing: list(object({ kind: choice(MISS_KINDS), name: text(300), description: text(1000) }, ["name"]), 0, 1000, "What really exists, to find aliases and unclear documentation."),
       thresholds: object({ sessions: integer(1, 1000), models: integer(1, 100) }, []),
-    }, ["misses"]),
-    run: mineMisses,
+    }, []),
+    run: (args) => {
+      if (!args.misses?.length && !args.sessions?.length) throw new Error('Invalid arguments: pass "misses", "sessions", or both');
+      return mineMisses(args);
+    },
   },
   {
     name: "hf_forge", group: "forge", title: "Turn one miss into testable work",
