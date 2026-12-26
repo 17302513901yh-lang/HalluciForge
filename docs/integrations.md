@@ -18,7 +18,7 @@ MISSING     OS.get_ticks_msec  scripts/player.gd:12
             Exists as Time.get_ticks_msec.
 ```
 
-`MISSING` is certain: the class itself was used. `POSSIBLY` means that a variable has a type without that name; a subclass or an attached script can add it, so it does not fail the command. Variables without a type are not checked. Tried on 419 scripts from four Godot projects with 2,980 checked uses: it reported six certain ones, all names from Godot 3 in example projects that are old on purpose, and nine possible ones.
+`MISSING` is certain: the class itself was used. `POSSIBLY` means that a variable has a type without that name; a subclass or an attached script can add it, so it does not fail the command. Variables without a type are not checked. Tried on 419 scripts from three of the repositories below, with 2,980 checked uses. The rule for dictionaries was added after a first look at them. It reported six certain ones, all names from Godot 3 in example projects that are old on purpose, and nine possible ones.
 
 With `--ledger misses.jsonl` the missing names are kept for `hf_mine`.
 
