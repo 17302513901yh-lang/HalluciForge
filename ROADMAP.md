@@ -1,0 +1,29 @@
+# Roadmap
+
+What is still open, in order of importance. No dates: work is finished when it is measured.
+
+## Not known yet
+
+1. **Do agents do better work with it?** Nobody has compared real sessions with and without HalluciForge. This is the most important gap.
+2. **Typed claims.** Agents can pass claims in a fixed form instead of free text. How often they choose the right form is not measured.
+3. **Free prose.** On sentences that the rules had not seen, 6 of 20 wrong statements were found. [Numbers](docs/benchmarks.md#free-english-prose).
+4. **Labels by somebody else.** The controlled set was written by the maintainer.
+5. **The newer tools.** Those for long tasks, ideas and review have tests with counterexamples, but no benchmark. Only the measurement check was tried on a large number of cases.
+
+## Known to be weak
+
+- Dutch lags behind English, and other languages only work with typed claims.
+- An invented package or library call in a diff is not found without a list of real names.
+- A "refactor" that changes behaviour is not found without a full test run.
+
+## Clients
+
+Tested in CI with the official MCP clients. Codex, Gemini CLI and Qwen Code connect, but no session with a model was tried. Cursor, Copilot and local models only have setup instructions. [What was tested](docs/agents.md#what-was-tested). Reports are welcome.
+
+## Will not be built
+
+- A verdict that says something is true.
+- Tools that open files, use the network, run an experiment or give permission by themselves.
+- A model or a paid service that you need to use it.
+
+[Open issues](https://github.com/laaielichter/HalluciForge/issues) · [Changelog](CHANGELOG.md)

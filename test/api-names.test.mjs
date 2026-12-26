@@ -78,3 +78,11 @@ test("names and measure from the command line, with exit codes", () => {
     assert.deepEqual([wrong.status, /has no number at "nothing"/.test(wrong.stderr)], [2, true]);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
+
+test("the example in the README gives the output that the README shows", async () => {
+  const { readFileSync } = await import("node:fs");
+  const root = new URL("../", import.meta.url).pathname;
+  const { stdout, status } = spawnSync(process.execPath, ["src/cli.mjs", "measure", "--before", "examples/runs/before", "--after", "examples/runs/after", "--metrics", "frame_ms.p50:lower,video_mem_mb:lower", "--claim", "better", "--percent", "40"], { encoding: "utf8", cwd: root });
+  assert.equal(status, 1);
+  for (const file of ["README.md", "docs/integrations.md"]) assert.ok(readFileSync(root + file, "utf8").includes(stdout.trim()), file);
+});

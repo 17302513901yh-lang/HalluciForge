@@ -1,4 +1,4 @@
-# Publishes the version in package.json to npm. Only starts by hand, on main.
+# Publishes the version in package.json to npm and to the MCP Registry. Only starts by hand, on main.
 # npm must know this workflow as a trusted publisher: npmjs.com/package/halluciforge/access.
 name: Publish to npm
 on:
@@ -24,13 +24,35 @@ jobs:
       - run: npm test
       - run: npm run benchmark
       - run: npm run pack:check
+      # Checked before anything is published, so that a mistake in server.json stops here.
+      - name: Get the MCP publisher and check server.json
+        env:
+          PUBLISHER: v1.8.0
+          PUBLISHER_SHA256: 1370446bbe74d562608e8005a6ccce02d146a661fbd78674e11cc70b9618d6cf
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/publisher.tar.gz" "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER/mcp-publisher_linux_amd64.tar.gz"
+          echo "$PUBLISHER_SHA256  $RUNNER_TEMP/publisher.tar.gz" | sha256sum --check --strict
+          tar xzf "$RUNNER_TEMP/publisher.tar.gz" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" validate
       # Trusted publishing needs npm 11.5.1 or newer.
       - run: npm install -g npm@11
-      - run: npm publish --ignore-scripts --access public
+      # A second start after a later step failed must not stop here.
+      - name: Publish to npm
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if npm view "halluciforge@$version" version >/dev/null 2>&1; then echo "npm already has $version"; else npm publish --ignore-scripts --access public; fi
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p 'require("./package.json").version')
           awk -v v="## $version" '$0==v{on=1;next} /^## /{on=0} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "HalluciForge $version" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view "v$version" >/dev/null 2>&1 || gh release create "v$version" --target "$GITHUB_SHA" --title "HalluciForge $version" --notes-file "$RUNNER_TEMP/notes.md"
+      # The registry checks the package on npm, which can take minutes to serve a new version.
+      - name: List in the MCP Registry
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          for attempt in $(seq 1 45); do npm view "halluciforge@$version" version >/dev/null 2>&1 && break; sleep 20; done
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          for attempt in 1 2 3 4 5; do "$RUNNER_TEMP/mcp-publisher" publish && exit 0; sleep 60; done
+          exit 1

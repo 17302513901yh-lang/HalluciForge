@@ -23,10 +23,10 @@ NOT JUDGED The limiter follows the design document.
 
 ## Start
 
-Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.5.0/examples/session.json) as `session.json`, then open a terminal in that folder:
+Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.6.0/examples/session.json) as `session.json`, then open a terminal in that folder:
 
 ```sh
-npx halluciforge@0.5.0 audit session.json
+npx halluciforge@0.6.0 audit session.json
 ```
 
 This reports two contradicted claims (the failed tests and stale build), one unproven push, and an intentional exit code of 1. The first run may download the package; the audit itself runs locally without a model or API key.
@@ -41,12 +41,12 @@ Check a report against the changes too:
 
 ```sh
 git add -N . && git diff HEAD > change.patch
-npx halluciforge@0.5.0 audit session.jsonl --diff change.patch
+npx halluciforge@0.6.0 audit session.jsonl --diff change.patch
 ```
 
 Any other MCP client: clone this repository and start `node /path/to/HalluciForge/src/cli.mjs mcp --tools essential`. [Setup for Codex, Cursor, VS Code, Gemini CLI and agents without MCP](docs/agents.md).
 
-Version 0.5.0 has 36 tools and is available on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions).
+Version 0.6.0 is on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions). It has [66 tools](docs/tools.md), but an agent needs to see only three: with `--tools compact` it finds the others with a question in plain words. That costs about 1,700 tokens instead of 29,000.
 
 ## What it checks
 
@@ -108,24 +108,35 @@ HalluciForge compares words, numbers, names and records. It does not understand 
 
 [24 projects compared, with measured gaps, also our own](docs/competition.md) · [What the research says, with sources](docs/hard-problems.md)
 
-## Research that others can check
+## Is it really faster?
+
+```text
+$ node src/cli.mjs measure --before examples/runs/before --after examples/runs/after \
+    --metrics frame_ms.p50:lower,video_mem_mb:lower --claim better --percent 40
+
+BETTER               frame_ms.p50: 16.4 -> 12.4 (-24.4%, 95% between -26.7% and -21.7%)
+WORSE                video_mem_mb: 812 -> 905 (+11.4%, 95% between 10.9% and 11.8%)
+CLAIM overstated: Measured: 24.4%, at most 26.7%.
+Mention that video_mem_mb got worse, or repair it.
+```
+
+`halluciforge measure` compares repeated runs and tells a real change from noise. `halluciforge names` finds functions that do not exist, also in GDScript, from a list such as Godot's own API file. [How to use both, also with other tools](docs/integrations.md).
+
+## Long tasks, ideas and research
 
 | When | Tool | What you get |
 | --- | --- | --- |
+| The context is gone | `hf_checkpoint` | What still holds, and only the items to look at again because something under them changed. |
+| A task took hours | `hf_context_drift`, `hf_requirement_trace` | Demands that were forgotten, or called done without evidence. |
+| Before you send a draft | `hf_self_review` | Ten questions: what do I claim, what is it based on, what speaks against it. |
+| You have an idea | `hf_prototype_plan`, `hf_recombine` | The smallest version, with cases that must fail and a rule to stop. |
+| You want to test it | `hf_experiment_design` | How many runs you need, and what you miss with fewer. |
 | Sources or agents agree | `hf_evidence_graph` | Support that goes in a circle, ten reports with one origin, and what falls when one source is wrong. |
-| You can check one thing | `hf_information_value` | The check that removes most doubt for its cost, and the checks that prove nothing. |
-| A result is odd | `hf_unexpected_result` | Dull causes first. Only what is left becomes a question. |
-| An idea changes | `hf_hypothesis_tree` | Its history. Counterevidence stays when the wording changes. |
-| Before you conclude | `hf_discovery_report` | Missing steps, tests written after the run, results that were left out. |
+| A reference looks right | `hf_source_check` | A DOI of another work, a wrong author, a retracted study. |
+| Before you conclude | `hf_science_review`, `hf_discovery_report` | Objections that stay open until there is evidence, and results that were left out. |
 | A mistake was found | `hf_regression_case` | A small case to replay after every change. |
 
-None of them runs an experiment or calls something true.
-
-## The other 21 tools
-
-Write a hypothesis down before you test it, keep the evidence for and against it, and hand both to the next agent. The tools cover capturing and planning, recording measurements, competing explanations, provenance, novelty, calibration and paired comparisons. `hf_route` picks a short sequence for a goal.
-
-[The guide](docs/guide.md) has every tool with examples you can run.
+None of them runs an experiment or calls something true. [All 66 tools](docs/tools.md) · [Guide with examples](docs/guide.md) · [From a mistake to a tested idea](docs/discovery.md)
 
 ## Made for agents that work alone
 
@@ -141,12 +152,12 @@ Write a hypothesis down before you test it, keep the evidence for and against it
 
 ## Help build it
 
-[Open issues](https://github.com/laaielichter/HalluciForge/issues) · [Architecture map](docs/architecture.md) · [Research notes](docs/research.md) · [Contract for agents and contributors](AGENTS.md)
+[Open issues](https://github.com/laaielichter/HalluciForge/issues) · [Roadmap](ROADMAP.md) · [Architecture map](docs/architecture.md) · [Research notes](docs/research.md) · [Contract for agents and contributors](AGENTS.md)
 
 Most useful right now: claim sets written by someone else, and reports from clients we have not tried. Thanks to [everyone who contributed](CHANGELOG.md#thanks).
 
 ## Related projects
 
-[ReversePort](https://github.com/laaielichter/Reverseport) reverse engineers and ports software. [Godotwright](https://github.com/laaielichter/Godotwright) helps agents build Godot games. Both are separate; HalluciForge does not need them.
+[ReversePort](https://github.com/laaielichter/Reverseport) reverse engineers and ports software. [Godotwright](https://github.com/laaielichter/Godotwright) helps agents build Godot games. Both are separate; HalluciForge does not need them. [How they work together](docs/integrations.md#with-these-projects).
 
 [MIT](LICENSE) © laaielichter

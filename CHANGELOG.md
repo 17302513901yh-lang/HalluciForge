@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
+
+HalluciForge now helps with long tasks, with working an idea out, and with the question whether a change really helped. An agent can start with three tools and still reach all 66.
 
 ### Added
 
