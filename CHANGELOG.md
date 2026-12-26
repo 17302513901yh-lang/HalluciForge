@@ -16,6 +16,7 @@
 - `hf_group_answers` counts how many agreeing answers are separate. Answers that share a model, a source, a text, or that had seen each other count once.
 - The tool profile `research`, and the goals `trace_evidence`, `next_check`, `revise`, `surprise`, `learn` and `discover` in `hf_route`.
 - Typed claims `only_changed`, `symbol_added` and `package_added`.
+- `bench/controlled.mjs` scores seven tools on 1,088 cases with known answers, in English and Dutch.
 - `bench/external.mjs` scores the report check on two benchmarks written by other people. [Results, also the poor ones](docs/benchmarks.md).
 
 ### Changed
@@ -26,13 +27,15 @@
 - An exit code that the shell line prints, as in `eslint src; echo EXIT:$?`, is read. A project script that prints a test summary counts as a test run.
 - "No behaviour change" and a named function without a diff come back as not judged. Before, they passed in silence.
 - `hf_check_quotes` recognises a rounded number (19.4 for 19.42) and marks it `rounded` with the number in the source. It also reads the cells of comma-separated rows. Before, correct sentences about measurement logs were reported as unsupported.
-- The limits of the number check now say that swapped values go unnoticed in a source with many numbers.
+- Swapped values are recognised when the source gives each number a name on its own line: "load time is 95 ms" against `load time: 840 ms` and `save time: 95 ms`. In other sources they still go unnoticed.
 
 ### Fixed
 
 - "All 17 tests pass" is no longer called overstated when the run held exactly 17 tests.
 - "No failures" and "0 failed" were read as an admitted failure, which could hide a failed run.
 - In "vitest 4.1.8, 73 tests passed" the count was read from the version number.
+- "No lint errors" and "geen fouten" were read as an admitted gap, which hid a failed lint run.
+- A quote that starts right after a "no" or "not" in the source is no longer accepted as word for word.
 - A quote that left out a "not" near its end was marked as altered, without the warning about the negation.
 - Lint output with only warnings was listed as a hidden failure.
 

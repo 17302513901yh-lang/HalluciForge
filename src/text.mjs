@@ -196,6 +196,33 @@ export function sourceNumbers(input) {
   return found;
 }
 
+// Lines such as "load time: 840 ms" give a number a name. Returns the number with the words of that name.
+export function labelledNumbers(input) {
+  const found = [];
+  for (const line of input.split(/\r?\n/).slice(0, 2000)) {
+    const match = /^\s*(?:[-*|]\s*)?([\p{L}][\p{L}\p{N} _/.-]{1,60}?)\s*(?:[:=|]\s*|\s{2,})(-?\d[\d.,]*)\s*([\p{L}%\u00b0/]{0,12})(?:\s+[\p{L} ]{1,20})?\s*\|?\s*$/u.exec(line);
+    const [value] = match ? numbers(`${match[2].replace(/[.,]$/, "")}${match[3] === "%" ? "%" : ""}`) : [];
+    if (value) found.push({ ...value, label: match[1].trim(), words: words(match[1].replace(/[_./-]/g, " ")) });
+  }
+  return found;
+}
+
+// A number that the text gives to one thing and the source to another. Only said when the source names both:
+// the thing in the sentence has another number there, and the number stands there under another name alone.
+export function swappedNumbers(sentence, wanted, labelled) {
+  const said = new Set(words(sentence.replace(/[_./-]/g, " ")).map((word) => word.replace(/s$/, "")));
+  const named = (entry) => entry.words.length > 0 && entry.words.every((word) => said.has(word.replace(/s$/, "")));
+  const mine = labelled.filter(named);
+  if (!mine.length) return [];
+  return wanted.flatMap((number) => {
+    const owners = labelled.filter((entry) => sameNumber(entry, number));
+    if (!owners.length || owners.some(named)) return [];
+    // "840 ms to load and 95 ms to save" names both, and then the order of the words decides. That is not judged.
+    const own = mine.filter((entry) => !wanted.some((other) => sameNumber(entry, other)));
+    return own.length ? [{ number: number.raw, belongsTo: owners[0].label, statedFor: own[0].label, recorded: own[0].raw }] : [];
+  });
+}
+
 // True when a number is a shorter notation of a more precise one: 8.7 for 8.727, but not 8.8.
 // One digit says too little: 4 would match any number between 3.5 and 4.5.
 export function isRounded(short, precise) {

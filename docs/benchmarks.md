@@ -63,6 +63,27 @@ node bench/external.mjs claimbench agent-claims-bench test
 
 Results above belong to claimcheck `a7ff855` and claimbench `9fc0b20`. The output holds the SHA-256 of the data that was read. Use `train` and `dev` with `--ids` to look into mistakes. Leave the test parts alone, or they stop being a test.
 
+## Controlled set: 1,088 cases with known answers
+
+`bench/controlled-cases.mjs` makes cases whose label follows from how they are made: a failed run with "all tests pass", two measured values that were swapped, a quote without its "not", support that goes round in a circle. They cover 51 kinds in English and Dutch and seven tools. Most wrong cases have a right twin, so flagging everything does not pay.
+
+The development part (370) was used to find and repair mistakes. The other part (718) has other wordings, other tools and other facts. The same person wrote both, so it is not independent.
+
+| Part with other wordings: 418 wrong, 287 right, 13 that cannot be judged | First run | Now | Target |
+| --- | ---: | ---: | ---: |
+| Precision | 97.1% | 97.3% | 95% |
+| Recall | 80.4% | 84.9% | 90%, not reached |
+| False alarms on right cases | 3.5% (10) | 3.5% (10) | below 2%, not reached |
+| Wrong and missed without a word | 4.5% (19) | 0% (0) | below 1% |
+| Wrong and returned as not judged | 63 | 63 | |
+| Average time per case | below 1 ms | below 1 ms | below 100 ms |
+
+What changed after the first run: swapped values are recognised when the source gives each number a name on its own line, and "no lint errors" is no longer read as an admitted gap. Both were found in the development part. A third repair, for a quote that starts right after a "no", was made after its category showed a miss in the other part, so that one case is no longer unseen.
+
+Dutch lags behind: most cases that come back as not judged are Dutch sentences that no rule knows. The [first run](../bench/controlled-first-run.json) was committed before any repair. Run it with `node bench/controlled.mjs`.
+
+These cases show that a rule does what it was made for. They say nothing about how often agents make such mistakes, or how well this works on real reports; for that, see the first section.
+
 ## Our own claim sets
 
 Four sets of short work reports with execution records. In total they hold 135 labelled statements, 65 of them wrong.

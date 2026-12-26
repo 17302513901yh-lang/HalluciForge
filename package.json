@@ -34,7 +34,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "benchmark": "node bench/synthetic.mjs && node bench/report-audit.mjs",
+    "benchmark": "node bench/synthetic.mjs && node bench/report-audit.mjs && node bench/controlled.mjs",
     "pack:check": "node scripts/check-package.mjs",
     "mcp:check": "node scripts/check-mcp-clients.mjs"
   },
