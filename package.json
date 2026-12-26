@@ -82,6 +82,7 @@
     "src/statement-tools.mjs",
     "src/stop-hook.mjs",
     "src/text.mjs",
+    "src/tool-asks.mjs",
     "src/tool-formats.mjs",
     "src/tool-names.mjs",
     "src/tool-search.mjs",

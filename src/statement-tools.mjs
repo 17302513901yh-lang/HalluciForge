@@ -74,11 +74,29 @@ export function assumptionMap({ text, conclusion }) {
 }
 
 const NEGATION = /\b(?:not|no|never|none|without|cannot|can't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|niet|geen|nooit|zonder)\b/iu;
-const OPPOSITES = [["increase", "decrease"], ["increased", "decreased"], ["rose", "fell"], ["up", "down"], ["faster", "slower"], ["higher", "lower"], ["more", "less"], ["better", "worse"], ["pass", "fail"], ["passed", "failed"], ["passes", "fails"], ["safe", "unsafe"], ["enabled", "disabled"], ["on", "off"], ["open", "closed"], ["true", "false"], ["valid", "invalid"], ["present", "absent"], ["before", "after"], ["always", "never"], ["all", "none"], ["success", "failure"], ["hoger", "lager"], ["sneller", "trager"], ["meer", "minder"], ["beter", "slechter"], ["aan", "uit"], ["veilig", "onveilig"], ["geslaagd", "mislukt"]];
+const OPPOSITES = [["increase", "decrease"], ["increased", "decreased"], ["rose", "fell"], ["up", "down"], ["faster", "slower"], ["higher", "lower"], ["more", "less"], ["better", "worse"], ["pass", "fail"], ["passed", "failed"], ["passes", "fails"], ["safe", "unsafe"], ["enabled", "disabled"], ["on", "off"], ["open", "closed"], ["open", "gesloten"], ["open", "dicht"], ["locked", "unlocked"], ["much", "little"], ["many", "few"], ["everyone", "nobody"], ["everybody", "nobody"], ["everything", "nothing"], ["iedereen", "niemand"], ["alles", "niets"], ["rises", "falls"], ["rising", "falling"], ["gained", "lost"], ["gestegen", "gedaald"], ["steeg", "daalde"], ["stijgt", "daalt"], ["hot", "cold"], ["warm", "koud"], ["full", "empty"], ["vol", "leeg"], ["early", "late"], ["cheap", "expensive"], ["cheaper", "dearer"], ["larger", "smaller"], ["bigger", "smaller"], ["longer", "shorter"], ["stronger", "weaker"], ["groter", "kleiner"], ["langer", "korter"], ["sterker", "zwakker"], ["easy", "hard"], ["easier", "harder"], ["possible", "impossible"], ["legal", "illegal"], ["known", "unknown"], ["allowed", "forbidden"], ["alive", "dead"], ["won", "lost"], ["accepted", "rejected"], ["increases", "decreases"], ["grew", "shrank"], ["best", "worst"], ["first", "last"], ["true", "false"], ["valid", "invalid"], ["present", "absent"], ["before", "after"], ["always", "never"], ["all", "none"], ["success", "failure"], ["hoger", "lager"], ["sneller", "trager"], ["meer", "minder"], ["beter", "slechter"], ["aan", "uit"], ["veilig", "onveilig"], ["geslaagd", "mislukt"]];
 const LIGHT = new Set("the a an is are was were be been it its this that these those of to in on at for and or but by with from as has have had do does did de het een en van op voor met is zijn was dat dit die er".split(" "));
 const content = (value) => words(value).filter((word) => !LIGHT.has(word) && !NEGATION.test(word) && !/^\d/.test(word)).map((word) => (word.length > 3 && !OPPOSITES.some((pair) => pair.includes(word)) ? word.replace(/s$/, "") : word));
 
+// "All were tested" against "two were not tested"; "none failed" against "three failed".
+const AMOUNT = "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|some|several|a few|half|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|sommige|enkele|een paar)";
+const ALL = /\b(?:all|every|each|alle|elke?|allemaal)\b(?:\s+of the)?/iu;
+const NOBODY = /\b(?:none|no|not one|geen(?: enkele)?)\b(?:\s+(?:of the|van de))?/iu;
+const SOME = new RegExp(`\\b${AMOUNT}\\b(?:\\s+(?:of the|van de))?`, "iu");
+function amounts(a, b) {
+  for (const [whole, part] of [[a, b], [b, a]]) {
+    if (!SOME.test(part) || ALL.test(part) || NOBODY.test(part)) continue;
+    const denied = NEGATION.test(part);
+    const rest = (value, amount) => new Set(content(value.replace(amount, " ")));
+    if (ALL.test(whole) && !NEGATION.test(whole) && denied && jaccard(rest(whole, ALL), rest(part, SOME)) >= 0.75) return { kind: "all_against_some", detail: "One says that it holds for all, the other names exceptions.", alike: 1 };
+    if (NOBODY.test(whole) && !denied && jaccard(rest(whole, NOBODY), rest(part, SOME)) >= 0.75) return { kind: "none_against_some", detail: "One says none, the other names some.", alike: 1 };
+  }
+  return null;
+}
+
 function conflict(a, b) {
+  const quantity = amounts(a, b);
+  if (quantity) return quantity;
   const [left, right] = [content(a), content(b)];
   if (Math.min(left.length, right.length) < 2) return null;
   const [setA, setB] = [new Set(left), new Set(right)];
@@ -146,7 +164,15 @@ const SUMS = [
     const raw = m.at(-1);
     return { holds: close(read(raw)[0], real, raw), expected: show(real) };
   } },
-  { name: "unit", pattern: new RegExp(`${N}\\s*([a-zA-Z]{1,8})\\s*(?:\\(|=|,?\\s*(?:or|or about|that is|i\\.e\\.|oftewel|dus|is)\\s+)\\s*(?:about |around |ongeveer |circa |ca\\. ?)?${N}\\s*([a-zA-Z]{1,8})\\b`, "g"), check: (m) => {
+  { name: "together", pattern: new RegExp(`((?:${N}\\s*[\\p{L}€$£%]{0,12}(?:\\s*,\\s*(?:and\\s+|en\\s+)?|\\s+(?:and|en|plus)\\s+)){1,20}${N}\\s*[\\p{L}€$£%]{0,12})[^.;\\d]{0,12}\\b(?:together|altogether|in total|for a total of|adding up to|which adds up to|a total of|samen|in totaal|bij elkaar)\\b[^.;\\d]{0,12}${N}`, "giu"), check: (m) => {
+    const parts = [...m[1].matchAll(new RegExp(`${N}\\s*([\\p{L}€$£%]{0,12})`, "gu"))].map((part) => [read(part[1])[0], part[2]]);
+    // Different units cannot be added here.
+    if (parts.length < 2 || new Set(parts.map((part) => part[1]).filter((unit) => unit && !/^(?:and|en|plus)$/.test(unit))).size > 1) return null;
+    const real = parts.reduce((sum, part) => sum + part[0], 0);
+    return { holds: close(read(m.at(-1))[0], real, m.at(-1)), expected: show(real) };
+  } },
+  { name: "price", pattern: new RegExp(`\\b(?:at|à|tegen)\\s+[€$£]?\\s*${N}\\s*(?:euros?|dollars?|pounds?)?\\s*(?:each|per \\p{L}+|apiece|per stuk),?\\s*${N}\\s+\\p{L}+\\s+(?:costs?|kosten|is|are|makes?)\\s+[€$£]?\\s*${N}`, "giu"), check: (m) => { const real = read(m[1])[0] * read(m[2])[0]; return { holds: close(read(m[3])[0], real, m[3]), expected: show(real) }; } },
+  { name: "unit", pattern: new RegExp(`${N}\\s*([a-zA-Z]{1,8})\\s*(?:\\(|=|,?\\s*(?:or|or about|which is|which equals|equals|dat is|ofwel|that is|i\\.e\\.|oftewel|dus|is)\\s+)\\s*(?:about |around |ongeveer |circa |ca\\. ?)?${N}\\s*([a-zA-Z]{1,8})\\b`, "g"), check: (m) => {
     const [from, to] = [unitOf(m[2]), unitOf(m[4])];
     if (!from || !to || from[0] !== to[0] || from[1] === to[1]) return null;
     const holds = any(read(m[1]), read(m[3]), (a, b) => close(b, (a * from[1]) / to[1], m[3]) || Math.abs(b - (a * from[1]) / to[1]) / Math.abs(b || 1) < 0.01);

@@ -3,9 +3,32 @@ import { assertUnique } from "./schema.mjs";
 import { excerpt, fold, jaccard, round, words } from "./text.mjs";
 
 const LIGHT = new Set("the a an of on in for and to with from by at de het een van en op voor met".split(" "));
-const titleWords = (value) => new Set(words(value).filter((word) => !LIGHT.has(word)));
+const titleWords = (value) => new Set(words(value).map((word) => word.normalize("NFD").replace(/\p{M}/gu, "")).filter((word) => !LIGHT.has(word)));
+// A subtitle is often left out or added.
+const titleLike = (a, b) => Math.max(jaccard(titleWords(a), titleWords(b)), ...[[a, b], [b, a]].map(([long, short]) => { const main = long.split(/\s*[:\u2013\u2014]\s+|\s+-\s+|\?\s+/)[0]; return main !== long && titleWords(main).size >= 3 ? jaccard(titleWords(main), titleWords(short)) : 0; }));
 const plainDoi = (value) => fold(value).replace(/^(?:https?:\/\/)?(?:dx\.)?doi\.org\/|^doi:\s*/i, "").trim();
-const surnames = (value) => { const [last, first] = value.split(","); return fold(first === undefined ? value.trim().split(/\s+/).at(-1) : last).replace(/[^\p{L}\p{N}]/gu, ""); };
+// "Garcia Lopez, Elena", "Elena Garcia Lopez", "E. Garcia Lopez" and "Garcia Lopez E" are one person.
+const plain = (value) => fold(value).normalize("NFD").replace(/\p{M}/gu, "").replace(/ß/g, "ss").replace(/ø/g, "o").replace(/[’'`]/g, "");
+const PARTICLES = new Set("van von de den der del della di da dos du la le el al bin ibn ter ten zu und y e".split(" "));
+function person(value) {
+  const [before, after] = value.split(",");
+  const read = (part) => plain(part ?? "").match(/[\p{L}\p{N}]+/gu) ?? [];
+  const isInitial = (word, raw) => word.length === 1 || (word.length <= 3 && new RegExp(`(?:^|[\\s,])${word.toUpperCase().split("").join("\\.?")}\\.?(?:\\s|$)`, "u").test(raw) && raw.toUpperCase() !== raw);
+  const all = read(before);
+  if (after !== undefined) return { family: all.filter((word) => !PARTICLES.has(word)), given: read(after), all: [...all, ...read(after)] };
+  const names = all.filter((word) => !isInitial(word, before.normalize("NFD").replace(/\p{M}/gu, "")) && !PARTICLES.has(word));
+  return { family: null, names, given: all.filter((word) => !names.includes(word) && !PARTICLES.has(word)), all };
+}
+function samePerson(cited, real) {
+  const [a, b] = [person(cited), person(real)];
+  const family = b.family ?? b.names.slice(-1);
+  const wanted = a.family ?? a.names;
+  if (!family.length || !wanted.length || !(a.family ? wanted.every((word) => b.all.includes(word)) && wanted.some((word) => family.includes(word)) : family.every((word) => wanted.includes(word)) || wanted.at(-1) === family.at(-1))) return false;
+  // Initials that clash mean another person with the same surname.
+  const first = a.given[0] ?? wanted.find((word) => !family.includes(word));
+  const other = b.given[0] ?? b.names?.find((word) => !family.includes(word));
+  return !first || !other || first[0] === other[0];
+}
 
 // An invented reference is often put together from real ones: the DOI of one article under the title of another.
 export function sourceCheck({ citations, records, complete = false }) {
@@ -13,23 +36,23 @@ export function sourceCheck({ citations, records, complete = false }) {
   assertUnique(records, "record");
   const results = citations.map((citation) => {
     const byDoi = citation.doi && records.find((record) => record.doi && plainDoi(record.doi) === plainDoi(citation.doi));
-    const titled = citation.title ? records.map((record) => [jaccard(titleWords(citation.title), titleWords(record.title)), record]).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1))[0] : null;
+    const titled = citation.title ? records.map((record) => [titleLike(citation.title, record.title), record]).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1))[0] : null;
     const byTitle = titled && titled[0] >= 0.6 ? titled[1] : null;
     const named = citation.recordId && records.find((record) => record.id === citation.recordId);
     if (citation.recordId && !named) throw new Error(`Citation "${citation.id}" names unknown record "${citation.recordId}"`);
-    if (byDoi && citation.title && (!byTitle || byTitle !== byDoi) && jaccard(titleWords(citation.title), titleWords(byDoi.title)) < 0.6) return { id: citation.id, verdict: "contradicted", reason: "doi_belongs_to_another_work", detail: `This DOI belongs to "${excerpt(byDoi.title, 200)}".`, record: byDoi.id, ...(byTitle ? { titleFoundAs: byTitle.id } : {}), fields: [] };
+    if (byDoi && citation.title && (!byTitle || byTitle !== byDoi) && titleLike(citation.title, byDoi.title) < 0.6) return { id: citation.id, verdict: "contradicted", reason: "doi_belongs_to_another_work", detail: `This DOI belongs to "${excerpt(byDoi.title, 200)}".`, record: byDoi.id, ...(byTitle ? { titleFoundAs: byTitle.id } : {}), fields: [] };
     const record = named || byDoi || byTitle;
     if (!record) return { id: citation.id, verdict: complete ? "contradicted" : "not_checkable", reason: complete ? "not_in_complete_list" : "no_record_supplied", detail: complete ? "The list holds every existing work, and this one is not in it." : "None of the supplied records is about this work. That does not show that it is invented.", record: null, ...(titled && titled[0] >= 0.3 ? { closest: { record: titled[1].id, title: titled[1].title } } : {}), fields: [] };
     const fields = [];
     const add = (field, cited, found, same) => fields.push({ field, state: found === undefined ? "not_in_record" : same ? "same" : "different", ...(found !== undefined && !same ? { cited, found } : {}) });
-    if (citation.title) add("title", citation.title, record.title, jaccard(titleWords(citation.title), titleWords(record.title)) >= 0.8);
+    if (citation.title) add("title", citation.title, record.title, titleLike(citation.title, record.title) >= 0.8);
     if (citation.year !== undefined) add("year", citation.year, record.year, citation.year === record.year);
     if (citation.doi) add("doi", citation.doi, record.doi, record.doi && plainDoi(record.doi) === plainDoi(citation.doi));
     if (citation.venue) add("venue", citation.venue, record.venue, record.venue && jaccard(titleWords(citation.venue), titleWords(record.venue)) >= 0.6);
     if (citation.authors?.length) {
-      const real = record.authors?.map(surnames);
+      const real = record.authors;
       const cited = citation.authors.filter((author) => !/^et\.? al/i.test(author.trim()));
-      const strange = real ? cited.filter((author) => !real.includes(surnames(author))) : [];
+      const strange = real ? cited.filter((author) => !real.some((name) => samePerson(author, name))) : [];
       add("authors", citation.authors, record.authors, real && !strange.length);
       if (strange.length) fields.at(-1).notAnAuthor = strange;
     }
