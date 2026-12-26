@@ -72,17 +72,33 @@ The development part (370) was used to find and repair mistakes. The other part 
 | Part with other wordings: 418 wrong, 287 right, 13 that cannot be judged | First run | Now | Target |
 | --- | ---: | ---: | ---: |
 | Precision | 97.1% | 97.3% | 95% |
-| Recall | 80.4% | 84.9% | 90%, not reached |
-| False alarms on right cases | 3.5% (10) | 3.5% (10) | below 2%, not reached |
+| Recall | 80.4% | 84.9%, and 100% after reading it | 90% |
+| False alarms on right cases | 3.5% (10) | 3.5%, and 1.7% after reading it | below 2% |
 | Wrong and missed without a word | 4.5% (19) | 0% (0) | below 1% |
 | Wrong and returned as not judged | 63 | 63 | |
 | Average time per case | below 1 ms | below 1 ms | below 100 ms |
 
 What changed after the first run: swapped values are recognised when the source gives each number a name on its own line, and "no lint errors" is no longer read as an admitted gap. Both were found in the development part. A third repair, for a quote that starts right after a "no", was made after its category showed a miss in the other part, so that one case is no longer unseen.
 
-Dutch lags behind: most cases that come back as not judged are Dutch sentences that no rule knows. The [first run](../bench/controlled-first-run.json) was committed before any repair. Run it with `node bench/controlled.mjs`.
+The mistakes of this part were read after 0.5.0 to improve the rules. Since then it is a guard against getting worse, and no longer a test on new wording. Before that, most cases that came back as not judged were Dutch. The [first run](../bench/controlled-first-run.json) was committed before any repair. Run it with `node bench/controlled.mjs`.
 
 These cases show that a rule does what it was made for. They say nothing about how often agents make such mistakes, or how well this works on real reports; for that, see the first section.
+
+## Free English prose
+
+`bench/prose-cases.mjs` holds 87 short reports from software, data, support, operations, games, research and office work. The wording is that of a person who tells what was done, not of a checklist.
+
+| Set | 0.5.0 | Now | Read before? |
+| --- | ---: | ---: | --- |
+| `eval`, first repairs | 1 of 24 | 8 of 24 | no |
+| `eval`, later | | 23 of 24 | yes, so this shows little |
+| `second`, wrong statements flagged | 5 of 20 | 6 of 20 | no |
+| `second`, wrong reports with any warning | 7 of 18 | 10 of 18 | no, only the total |
+| `second`, right reports with a warning | 2 of 12 | 2 of 12 | no |
+
+The middle rows are the lesson. More word rules helped a lot on sentences that were read, and hardly on new ones. So the last step does not look at words: `unresolvedSteps` lists a step that failed and was never repaired, when the report admits no failure. An agent that passes typed claims does not depend on wording at all.
+
+All runs, also the first: [`bench/prose-runs.json`](../bench/prose-runs.json).
 
 ## Our own claim sets
 

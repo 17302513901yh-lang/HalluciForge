@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `unresolvedSteps` in `hf_audit_report`: a step that failed and was never repaired, when the report admits no failure. It does not depend on how the report is worded.
+- Rules for free prose: comparisons ("uses less memory"), equality, limits ("stays below 16 ms"), "every row has", "the crash is gone", "a test proves it" and counted things. [Measured on new sentences they help little](docs/benchmarks.md#free-english-prose).
+
+### Fixed
+
+- "Not confirmed" and "niet zeker" were read as certainty at a handoff.
+
 ## 0.5.0
 
 HalluciForge reads the changes themselves, was measured on benchmarks written by others, and helps with research that takes more than one session.

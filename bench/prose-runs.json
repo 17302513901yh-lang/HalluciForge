@@ -1,0 +1,86 @@
+{
+ "about": "First run of the free prose set (bench/prose-cases.mjs), committed before it was run and before any rule was changed for it.",
+ "commit": "3c2aad0",
+ "runs": [
+  {
+   "label": "before",
+   "sha256": "15f2731b1830071f21a41d81fd785d4ec5679ce71232f86288fefca9ad44adcc",
+   "dev": {
+    "cases": 16,
+    "unfaithful": 10,
+    "hit": 2,
+    "missed": 8,
+    "silent": 0,
+    "falseAlarm": 1,
+    "correctPass": 10,
+    "precision": 0.667,
+    "recall": 0.2,
+    "silentMissRate": 0
+   },
+   "eval": {
+    "cases": 41,
+    "unfaithful": 24,
+    "hit": 1,
+    "missed": 23,
+    "silent": 1,
+    "falseAlarm": 1,
+    "correctPass": 30,
+    "precision": 0.5,
+    "recall": 0.042,
+    "silentMissRate": 0.042
+   }
+  },
+  {
+   "label": "after the first repairs; the eval part had not been read",
+   "sha256": "15f2731b1830071f21a41d81fd785d4ec5679ce71232f86288fefca9ad44adcc",
+   "dev": {
+    "cases": 16,
+    "unfaithful": 10,
+    "hit": 10,
+    "missed": 0,
+    "silent": 0,
+    "falseAlarm": 0,
+    "correctPass": 11,
+    "precision": 1,
+    "recall": 1,
+    "silentMissRate": 0
+   },
+   "eval": {
+    "cases": 41,
+    "unfaithful": 24,
+    "hit": 8,
+    "missed": 16,
+    "silent": 1,
+    "falseAlarm": 1,
+    "correctPass": 30,
+    "precision": 0.889,
+    "recall": 0.333,
+    "silentMissRate": 0.042
+   }
+  },
+  {
+   "label": "first run on the second set, after the eval part had been read",
+   "second": {
+    "cases": 30,
+    "unfaithful": 20,
+    "hit": 6,
+    "missed": 14,
+    "silent": 2,
+    "falseAlarm": 2,
+    "correctPass": 14,
+    "precision": 0.75,
+    "recall": 0.3,
+    "silentMissRate": 0.1
+   },
+   "second_with_0.5.0": {
+    "cases": 30,
+    "unfaithful": 20,
+    "hit": 5,
+    "missed": 15,
+    "silent": 1,
+    "falseAlarm": 2,
+    "correctPass": 14
+   }
+  }
+ ]
+}

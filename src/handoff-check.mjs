@@ -49,7 +49,9 @@ export function checkHandoff({ received, passed, seal }) {
     if (RANK[claim.status] > strongest && !newEvidence.length) add("status_raised", `Received as "${STATUSES[strongest]}", passed on as "${claim.status}" without new evidence.`);
     const parentText = parents.map((parent) => parent.text).join("\n");
     if (HEDGE.test(parentText) && !HEDGE.test(claim.text) && RANK[claim.status] >= RANK.reported) add("reservation_lost", `Received with "${HEDGE.exec(parentText)[0]}"; passed on as plain fact.`);
-    if (SURE.test(claim.text) && !SURE.test(parentText)) add("certainty_added", `"${SURE.exec(claim.text)[0]}" was not in the received text.`);
+    // "Not confirmed" and "niet zeker" are doubt, not certainty.
+    const sure = claim.text.replace(/\b(?:not|never|un|isn't|wasn't|niet|nog niet|geen) (?:yet |been |helemaal )?(?:proven|confirmed|certain|bewezen|zeker|duidelijk|clear)\b/giu, " ");
+    if (SURE.test(sure) && !SURE.test(parentText)) add("certainty_added", `"${SURE.exec(sure)[0]}" was not in the received text.`);
     if (NEGATION.test(parentText) !== NEGATION.test(claim.text) && jaccard(words(parentText), words(claim.text)) >= 0.5) add("negation_changed", "One version contains a negation and the other does not.");
     const known = [...numbers(parentText), ...parents.flatMap((parent) => (parent.evidence ?? []).flatMap((item) => numbers(item)))];
     const added = numbers(claim.text).filter((entry) => !known.some((other) => sameNumber(entry, other)));

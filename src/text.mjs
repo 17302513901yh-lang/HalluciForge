@@ -196,6 +196,9 @@ export function sourceNumbers(input) {
   return found;
 }
 
+// "0m40.2s" and "2m 51s" as seconds.
+export const clockTimes = (input) => [...input.matchAll(/(?<![\w.])(\d{1,3})m\s?(\d{1,2}(?:\.\d+)?)s\b/g)].map((match) => { const seconds = Number(match[1]) * 60 + Number(match[2]); return { raw: match[0], index: match.index, values: [seconds, Math.round(seconds)], percent: false }; });
+
 // Lines such as "load time: 840 ms" give a number a name. Returns the number with the words of that name.
 export function labelledNumbers(input) {
   const found = [];
