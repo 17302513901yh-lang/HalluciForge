@@ -1,0 +1,12 @@
+{
+  "written": "before any agent ran",
+  "question": "Do agents give better answers on small checking tasks when they can use HalluciForge?",
+  "tasks": 10,
+  "arms": { "plain": "the task and the request to check the answer once more", "forge": "the same text, and how to call HalluciForge" },
+  "model": "Claude Haiku, one new agent per task and arm, no memory of the other one",
+  "runsPerCell": 1,
+  "main": "difference in average score over the ten tasks; every score is between 0 and 1 and made by a script",
+  "alsoReported": ["tokens and number of steps per agent", "whether an agent of the second arm really used a tool", "each task on its own, also when plain is better"],
+  "order": "review and fix first, to see what it costs; then the other eight. No task is changed or left out after the first run.",
+  "limits": ["Ten tasks and one run each: only a large difference would show.", "The author of the tools wrote the tasks. Seven of them resemble what a tool does.", "Made-up material."]
+}
