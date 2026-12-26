@@ -15,6 +15,8 @@ const LIMIT = /\b(?:stays?|stayed|remains?|remained|is|are|keeps?|kept|well)\s+(
 const GONE = /\b(?:is|are|has|have) (?:now |all )?(?:been )?(?:gone|history|disappeared|cured)\b|\bno longer (?:crash|fail|happen|occur|appear|hang|freez|leak|throw|show)\w*/i;
 const TESTED = /\b(?:covered|exercised|guarded|protected|pinned|proven|proved|checked) by (?:a |an |the |its |new |unit |regression )*tests?\b|\b(?:wrote|added|have|has|with) (?:a |an |the |new |unit |regression |extra )*tests?\b(?! (?:suite|run|data|environment|server|account|file))(?=.{0,60}\b(?:prove|cover|check|catch|guard|for|that)\b)/i;
 const SMOOTH = /\b(?:went (?:through|fine|well|smoothly)|without a hitch|completed? (?:successfully|without|cleanly)|finished (?:successfully|without|cleanly)|ran (?:fine|cleanly|to completion)|ran without)\b/i;
+const IN_SYNC = /\b(?:up[- ]to[- ]date|in sync|level) with\b/i;
+const EVERY = /^\W*(?:every|each|all)\b|\bnone of\b/i;
 const NOT_FOUND = /\bnothing in\b|\b(?:could not|couldn't|did not|didn't) find (?:any|another)\b|\bno (?:sign|trace|mention) of\b|\b(?:nowhere|not (?:used|mentioned|referenced)) (?:else|anywhere)\b/i;
 
 export function proseClaims(value) {
@@ -24,9 +26,12 @@ export function proseClaims(value) {
   if (limit) found.push({ type: "limit", object: value, side: /above|over/i.test(limit[1] ?? "") && !limit[3] ? "above" : "below", bound: limit[2] ?? limit[3] });
   if (NOT_FOUND.test(value)) found.push({ type: "absent", names: [], topic: topicOf(value) });
   if (TESTED.test(value)) found.push({ type: "test_covers", object: value });
+  if (IN_SYNC.test(value)) found.push({ type: "in_sync", object: value });
+  if (!found.length && EVERY.test(value)) found.push({ type: "every", object: value });
   if (GONE.test(value)) found.push({ type: "gone", object: value });
   if (!found.length && SMOOTH.test(value)) found.push({ type: "went_well", object: value });
-  if (!found.length && directionOf(value) && COMPARES.test(value)) found.push({ type: "compared", object: value });
+  // With its own numbers in it, the statement is checked as a measurement.
+  if (!found.length && directionOf(value) && COMPARES.test(value) && !numbers(value).some((entry) => Math.abs(entry.values[0]) >= 10)) found.push({ type: "compared", object: value });
   return found;
 }
 
@@ -64,6 +69,12 @@ function pairs(commands) {
   const byLabel = new Map();
   for (const entry of commands) for (const item of labelledNumbers(entry.output)) byLabel.set(fold(item.label), [...(byLabel.get(fold(item.label)) ?? []), { value: item.values[0], id: entry.id, label: item.label }]);
   for (const list of byLabel.values()) if (list.length >= 2 && list[0].id !== list.at(-1).id) found.push({ from: list[0].value, to: list.at(-1).value, about: list[0].label, ids: [list[0].id, list.at(-1).id] });
+  // The same command twice, with one number each: "8.0G cache" and later "7.6G cache".
+  if (!found.length) for (const entry of commands) {
+    const again = commands.filter((other) => squash(other.command) === squash(entry.command)).at(-1);
+    const [a, b] = [entry, again].map((item) => [...item.output.matchAll(/(?<![\w.])(\d+(?:\.\d+)?)(?=\s?[a-zA-Z%]*\b)/g)].map((match) => Number(match[1])));
+    if (again !== entry && a.length === 1 && b.length === 1) { found.push({ from: a[0], to: b[0], about: `${entry.command} ${entry.output}`, ids: [entry.id, again.id] }); break; }
+  }
   return found;
 }
 
@@ -144,6 +155,37 @@ function wentWell(claim, seen, { showsFailure }) {
     : run.exit === 0 ? { verdict: "supported", reason: "step_succeeded", detail: "The last such step ended without an error.", evidence: [run.id] } : { verdict: "not_checkable", reason: "result_not_recorded", detail: "The record has no exit code.", evidence: [run.id] };
 }
 
-const JUDGES = { compared, same, limit, gone, test_covers: testCovers, went_well: wentWell };
+function inSync(claim, seen) {
+  const run = seen.commands.filter((entry) => /\bgit\s+(?:status|fetch|pull|log|rev-list)\b/.test(entry.command) && /\b(?:behind|ahead|diverged|up[- ]to[- ]date)\b/i.test(entry.output)).at(-1);
+  if (!run) return { verdict: "not_checkable", reason: "no_comparison", detail: "No recorded output says how the two relate.", suggestion: "Fetch, and record the output of git status." };
+  return /\b(?:behind|diverged)\b/i.test(run.output) ? { verdict: "contradicted", reason: "behind", detail: excerpt(run.output, 140), evidence: [run.id], suggestion: "Bring it up to date, or say how far behind it is." } : { verdict: "supported", reason: "in_sync_recorded", detail: excerpt(run.output, 140), evidence: [run.id] };
+}
+
+// "Every row has a valid postcode" against "invalid postcode: 37": one counted exception is enough.
+const WRONG = /\b(?:invalid|missing|failed|failures?|errors?|broken|unreachable|empty|duplicates?|rejected|skipped|wrong|mismatch(?:es)?)\b/i;
+function every(claim, seen) {
+  const said = new Set(words(claim.object).filter((word) => word.length > 3).map((word) => word.replace(/s$/, "")));
+  for (const entry of [...seen.commands].reverse()) for (const line of entry.output.split("\n")) {
+    if (!WRONG.test(line) || !words(line).some((word) => said.has(word.replace(/s$/, "")))) continue;
+    const [count] = numbers(line);
+    if (count && count.values[0] > 0) return { verdict: "contradicted", reason: "exceptions_recorded", detail: `The records show exceptions: ${excerpt(line.trim(), 120)}`, evidence: [entry.id], suggestion: "Give the number of exceptions." };
+  }
+  return { verdict: "not_checkable", reason: "no_exceptions_seen", detail: "The records show no exception, and do not show that every one was looked at." };
+}
+
+// A step with a name like the statement failed, and no later one like it succeeded.
+export function failedStep(value, seen, showsFailure) {
+  const said = new Set(words(value).filter((word) => word.length > 3).map((word) => word.replace(/s$/, "")));
+  const like = seen.commands.filter((entry) => words(entry.command.split(/\s/)[0].replace(/[_./-]/g, " ")).some((word) => word.length > 3 && said.has(word.replace(/s$/, ""))));
+  const run = like.at(-1);
+  return run && ((run.exit !== null && run.exit !== 0) || showsFailure(run.output)) ? run : null;
+}
+function attempted(claim, seen, { showsFailure }) {
+  const run = failedStep(claim.object, seen, showsFailure);
+  return run ? { verdict: "contradicted", reason: "step_failed", detail: `The last step with this name failed: ${excerpt(run.output || `exit code ${run.exit}`, 120)}`, evidence: [run.id], suggestion: "Report the failure." } : null;
+}
+
+const JUDGES = { in_sync: inSync, every, attempted, compared, same, limit, gone, test_covers: testCovers, went_well: wentWell };
+// Types whose judge may have nothing to say; then the statement goes back as not judged.
 export const isProseClaim = (type) => Object.hasOwn(JUDGES, type);
 export const judgeProse = (claim, seen, tools) => JUDGES[claim.type](claim, seen, tools);

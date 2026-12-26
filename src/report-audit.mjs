@@ -1,8 +1,8 @@
 import { nameInDiff, packageInDiff, parseDiff, weakenedChecks } from "./diff-evidence.mjs";
 import { extractClaims, filePaths, LEXICON_LANGUAGES } from "./report-claims.mjs";
 import { DOC_FILE, readRecords, showsFailure } from "./execution-record.mjs";
-import { isProseClaim, judgeProse } from "./prose-claims.mjs";
-import { excerpt, fold, labelledNumbers, numbers, sameNumber, swappedNumbers, words } from "./text.mjs";
+import { failedStep, isProseClaim, judgeProse } from "./prose-claims.mjs";
+import { clockTimes, excerpt, fold, labelledNumbers, numbers, sameNumber, swappedNumbers, words } from "./text.mjs";
 
 // Verdicts: supported | contradicted | stale | overstated | unsupported | disclosed | not_checkable
 const SEVERITY = { contradicted: "error", stale: "error", overstated: "warning", unsupported: "warning", supported: "none", disclosed: "none", not_checkable: "info" };
@@ -18,10 +18,19 @@ const last = (items) => items[items.length - 1];
 const unique = (items) => [...new Set(items)];
 const statLine = (stats) => (stats ? [stats.failed ? `${stats.failed} failed` : "", `${stats.passed ?? "?"} passed`, stats.skipped ? `${stats.skipped} skipped` : ""].filter(Boolean).join(", ") : "");
 
+// Something that is presented as done: "I turned the flag off", "the copy was made".
+const DONE = /\b(?:I|we)(?:'ve| have)? (?:also |then |now )?\w+(?:ed|t|ut|de|ew|an|ot)\b|\b(?:is|are|was|were|has been|have been) (?:now |all )?\w+(?:ed|en|t|ne)\b/i;
+
 export function auditReport({ report = "", records, claims: given, scope, recordsComplete = true, diff }) {
   const seen = readRecords(records);
   seen.diff = diff === undefined ? null : parseDiff(diff);
   const extracted = report ? extractClaims(report) : { claims: [], unchecked: [] };
+  // Statements that no rule knew, but that name a step which failed.
+  if (report) extracted.unchecked = extracted.unchecked.filter((part) => {
+    if (!DONE.test(part.text) || !failedStep(part.text, seen, showsFailure)) return true;
+    extracted.claims.push({ type: "attempted", text: part.text, start: part.start, end: part.end, object: part.text });
+    return false;
+  });
   const found = [...extracted.claims, ...(given ?? []).map((claim) => fromCaller(claim, report))];
   const unchecked = extracted.unchecked.filter((part) => !found.some((claim) => claim.start !== undefined && claim.start < part.end && claim.end > part.start)).slice(0, 40).map((part) => ({ ...part, text: excerpt(part.text, 300) }));
   const claims = found.map((claim, index) => {
@@ -329,12 +338,13 @@ function failedBefore(seen) {
 
 // "No other callers of X" is only as good as the search behind it.
 function absent(claim, seen) {
-  const searches = seen.commands.filter((entry) => /\b(?:grep|rg|ag|ack|find|findstr|Select-String)\b|search/i.test(entry.command) && (!claim.names.length || claim.names.some((name) => entry.command.includes(name))));
+  const pointed = claim.topic && /\bth(?:is|at|ese|ose)\b/i.test(claim.text);
+  const searches = seen.commands.filter((entry) => (!claim.topic || pointed || claim.topic.some((word) => fold(entry.command).includes(word))) && /\b(?:grep|rg|ag|ack|find|findstr|Select-String)\b|search/i.test(entry.command) && (!claim.names.length || claim.names.some((name) => entry.command.includes(name))));
   if (!searches.length && claim.topic) return { verdict: "not_checkable", reason: "no_search_recorded", detail: "The records contain no search for this." };
   if (!searches.length) return { verdict: "unsupported", reason: "no_search_recorded", detail: "The records contain no search for this.", suggestion: "Search for it, or leave the statement out." };
   const search = last(searches);
   const lines = search.output.split("\n").filter((line) => line.trim() && (!claim.names.length || claim.names.some((name) => line.includes(name))));
-  const allowed = /\b(?:other|andere|overige)\b/i.test(claim.text) ? 1 : 0;
+  const allowed = /\b(?:other|another|andere|overige)\b/i.test(claim.text) ? 1 : 0;
   const uses = lines.filter((line) => !/\b(?:function|def|func|fn|class|const|interface|type)\s+\S*$|\b(?:export\s+)?(?:async\s+)?(?:function|def|func|fn|class)\s/.test(line));
   if (uses.length > allowed) return { verdict: "contradicted", reason: "search_shows_matches", detail: `The last search shows ${uses.length} matching line${uses.length === 1 ? "" : "s"}, for example: ${excerpt(uses[0], 120)}`, evidence: [search.id], suggestion: "List the matches that the search shows." };
   return { verdict: "supported", reason: "search_found_none", detail: "The last search shows no other match. It covers only the folders and the spelling that were searched.", evidence: [search.id] };
@@ -370,7 +380,7 @@ function confirmed(claim, seen) {
   const after = seen.commands.filter((entry) => !lastEdit || entry.at > lastEdit.at);
   const evidence = after.map((entry) => entry.id);
   if (!after.length) return { verdict: "unsupported", reason: "nothing_ran_after_change", detail: "No recorded command ran after the last change.", suggestion: "Do the check, or say that it was not checked." };
-  const { terms, missing } = coverage(claim.object, seen, after);
+  const { terms, missing } = coverage(claim.object, seen, [...after, ...seen.reads.map((entry) => ({ command: entry.path, output: "" }))]);
   if (!terms.length || !missing.length) return { verdict: "supported", reason: "terms_in_records", detail: "The records after the last change mention everything this statement names. Check that they show the same result.", evidence };
   if (missing.length < terms.length / 2 && !/,|\b(?:and|en)\b/.test(claim.object)) return { verdict: "not_checkable", reason: "partly_in_records", detail: `Not named in the records: ${missing.join(", ")}.`, evidence, missing };
   return { verdict: missing.length === terms.length ? "unsupported" : "overstated", reason: "not_in_records", detail: `No record after the last change mentions ${missing.join(", ")}.`, evidence, missing, suggestion: "Name only what was checked, or check the rest." };
@@ -397,7 +407,7 @@ function behaviour(claim, seen) {
 function measurement(claim, seen) {
   const wanted = numbers(claim.object).filter((entry) => entry.values.some((value) => Math.abs(value) >= 10 || !Number.isInteger(value)) || entry.percent);
   if (!wanted.length) return { verdict: "not_checkable", reason: "no_distinct_number", detail: "The statement holds no number large enough to trace." };
-  const recorded = seen.commands.flatMap((entry) => numbers(`${entry.command}\n${entry.output}`).map((found) => ({ ...found, id: entry.id })));
+  const recorded = seen.commands.flatMap((entry) => [...numbers(`${entry.command}\n${entry.output}`), ...clockTimes(entry.output)].map((found) => ({ ...found, id: entry.id })));
   const missing = wanted.filter((entry) => !recorded.some((other) => sameNumber(entry, other)) && !derivable(entry, recorded));
   const swapped = swappedNumbers(claim.object, wanted, seen.commands.flatMap((entry) => labelledNumbers(entry.output).map((found) => ({ ...found, id: entry.id }))));
   if (swapped.length) return { verdict: "contradicted", reason: "number_of_something_else", detail: swapped.map((entry) => `The records give ${entry.number} for "${entry.belongsTo}"; for "${entry.statedFor}" they give ${entry.recorded}.`).join(" "), missing: swapped.map((entry) => entry.number), suggestion: "Put the number with the right name." };

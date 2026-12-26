@@ -3,7 +3,7 @@
 
 const TEST = /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:-\S+\s+)*(?:test|t)(?::\S+)?|node\s+(?:\S+\s+)*--test|(?:npx\s+)?(?:jest|vitest|mocha|ava|tap|playwright\s+test|cypress\s+run)|pytest|py\.test|(?:python3?|uv\s+run)\s+-m\s+(?:pytest|unittest)|tox|nox|go\s+test|cargo\s+(?:test|nextest)|dotnet\s+test|mvnw?\s+(?:\S+\s+)*(?:test|verify)|gradlew?\s+(?:\S+\s+)*(?:test|check)|rspec|phpunit|ctest|swift\s+test|deno\s+test|bun\s+test|mix\s+test|make\s+(?:test|check)|\S*(?:run[_-]?)?tests?\.(?:sh|py|mjs|js|ps1))\b/;
 const BUILD = /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?build(?::\S+)?|(?:npx\s+)?(?:vite|next|webpack|rollup|esbuild|parcel)\s+build|(?:npx\s+)?(?:webpack|rollup|esbuild)\b|go\s+build|cargo\s+(?:build|check)|dotnet\s+build|mvnw?\s+(?:\S+\s+)*(?:package|compile|install)|gradlew?\s+(?:\S+\s+)*(?:build|assemble)|cmake\s+--build|docker\s+(?:buildx\s+)?build|swift\s+build|(?:python3?|uv|hatch|poetry|flutter|zig|bazel|ng|nx|turbo)\s+(?:-m\s+|run\s+)?build|\S*build\.(?:sh|py|mjs|js|ps1)|make(?:\s+(?:all|build))?(?=\s*$)|tsc\s+(?:-b|--build))/;
-const LINT = /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?lint(?::\S+)?|eslint|ruff(?:\s+check)?|flake8|pylint|golangci-lint|cargo\s+clippy|stylelint|rubocop|shellcheck|biome\s+(?:check|lint)|make\s+lint)\b/;
+const LINT = /\b(?:(?:npx\s+)?prettier\s+--check|black\s+(?:\S+\s+)*--check|gofmt\s+-l|cargo\s+fmt\b.*--check|dotnet\s+format\b.*--verify|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?lint(?::\S+)?|eslint|ruff(?:\s+check)?|flake8|pylint|golangci-lint|cargo\s+clippy|stylelint|rubocop|shellcheck|biome\s+(?:check|lint)|make\s+lint)\b/;
 const TYPES = /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:type-?check|types|tsc)(?::\S+)?|tsc|mypy|pyright|vue-tsc|go\s+vet)\b/;
 const CI = /\bgh\s+(?:run\s+(?:view|watch|list)|pr\s+checks|api\s+\S*(?:check-runs|check-suites|actions\/runs|\/status))/;
 
@@ -24,9 +24,9 @@ export const ACTIONS = {
 
 // Agents outside the terminal act through named tools: "send_message", "calendar.create_event".
 const TOOL_ACTIONS = {
-  send: /(?<!draft.{0,20})(?:send|reply|forward|deliver)|(?:mail|message|sms|slack).*(?:send|post)/i,
+  send: /(?<!draft.{0,20})(?:send|reply|forward|deliver|notify)|(?:mail|message|sms|slack).*(?:send|post)/i,
   schedule: /(?:create|add|insert|schedule|update).*(?:event|meeting|calendar|reminder|appointment)|(?:event|meeting|calendar|reminder|appointment).*(?:create|add|insert|schedule|update)/i,
-  upload: /upload|put_?object|sync|import_file|create_file/i,
+  upload: /upload|attach|put_?object|sync|import_file|create_file/i,
   book: /book|reserv/i,
   pay: /pay|charge|transfer|refund|checkout|purchase|order/i,
   post: /post|publish|comment|tweet/i,

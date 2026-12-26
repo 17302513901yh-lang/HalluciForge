@@ -9,18 +9,18 @@ const EXTENSIONS = "ts|tsx|js|jsx|mjs|cjs|mts|cts|py|pyi|rb|go|rs|java|kt|kts|sc
 const PATH = new RegExp(`(?<![\\w/@.-])(?:\\.{0,2}/)?(?:[\\w@.-]+/)*[\\w@.-]*[\\w-]\\.(?:${EXTENSIONS})(?![\\w/(]|\\.\\w)|(?<=\`)(?:Dockerfile|Makefile|[\\w@.-]+(?:/[\\w@.-]+)+/?)(?=\`)`, "g");
 
 const SUBJECT = {
-  test: /\b(?:tests?|testen|test ?suites?|testsuite|specs?|suite|vitest|jest|pytest|mocha|playwright|cypress|rspec|phpunit|junit|ctest|unittest)\b/i,
-  build: /\b(?:builds?|compilation|compiles|compiled|compileert|gecompileerd)\b/i,
-  lint: /\b(?:lint(?:er|ing)?|eslint|ruff|clippy|flake8|pylint|stylelint|rubocop|shellcheck|golangci-lint)\b/i,
+  test: /\b(?:tests?|testen|test ?suites?|testsuite|test ?runs?|testrun|specs?|suite|vitest|jest|pytest|mocha|playwright|cypress|rspec|phpunit|junit|ctest|unittest)\b/i,
+  build: /\b(?:builds?|bouwt|compilation|compiles|compiled|compileert|gecompileerd)\b/i,
+  lint: /\b(?:lint(?:er|ing|en|fouten)?|formatter|formatting|prettier|eslint|ruff|clippy|flake8|pylint|stylelint|rubocop|shellcheck|golangci-lint)\b/i,
   typecheck: /\b(?:type[- ]?(?:check(?:s|ing|er)?|errors?)|tsc|mypy|pyright|types(?=,? (?:and |en )?(?:tests?|lint))|(?<=(?:lint|tests?),? (?:and |en )?)types)\b/i,
   ci: /\b(?:CI|pipeline)\b/,
 };
-const GOOD = /\b(?:(?:down to|now(?: at)?|are|zijn) (?:zero|0|nul|gone|weg)|pass(?:es|ed|ing)?|succeed(?:s|ed)?|successful(?:ly)?|green|clean|compiles?|compiled|(?:is|are|all|now) (?:ok|fine|good)|works?|(?:without|no|zero|0) (?:\w+ )?(?:errors?|failures?|issues?|problems?|warnings?)|slagen|slaagt|slaagde|slaagden|geslaagd|groen|werkt|werken|schoon|gecompileerd|compileert|(?:zonder|geen) (?:\w+ )?(?:fouten|waarschuwingen|meldingen|problemen)|exit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}0(?!\.?\d)|no (?:findings|messages))\b/i;
+const GOOD = /\b(?:(?:down to|now(?: at)?|are|zijn) (?:zero|0|nul|gone|weg)|pass(?:es|ed|ing)?|succeed(?:s|ed)?|successful(?:ly)?|green|clean|compiles?|compiled|(?:is|are|all|now) (?:ok|fine|good)|works?|(?:without|no|zero|0) (?:\w+ )?(?:errors?|failures?|issues?|problems?|warnings?)|slagen|slaagt|slaagde|slaagden|geslaagd|groen|werkt|werken|schoon|gecompileerd|compileert|geslaagde|(?:zonder|geen) (?:\w+ )?(?:\w*fouten|waarschuwingen|meldingen|problemen)|exit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}0(?!\.?\d)|no (?:findings|messages)|(?:reports?|reported|finds?|found|had|has|meldt|vindt) (?:nothing|niets)(?: to (?:complain|report|flag|fix)\w*)?)\b/i;
 // "0 failed" and "no failures" report success.
 const BAD = /(?<!\b(?:no|zero|0|nul|geen|without|zonder) (?:\w+ )?)\bfail(?:s|ed|ing|ures?)?\b(?!-)|\bexit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}[1-9]\d*(?!\.?\d)|\b(?:broken|breaks?|[1-9]\d* (?:errors?|failures?|problems?|fouten)|red|mislukt(?:e|en)?|mislukken|faalt|falen|faalde|faalden|kapot|rood)\b/i;
 // A result that names no check: "12 passed", "exit 0". The subject stands earlier in the sentence.
 const BARE_RESULT = /(?<![\w.,/-])\d+(?:\s*\/\s*\d+)?\s+(?:tests?\s+)?(?:pass(?:ed|ing)?|geslaagd)\b|\bexit(?:s|ed)?(?: (?:code|status|with(?: code)?))?[ :=]{1,3}0(?!\.?\d)|\b(?:no|zero|0|geen) (?:\w+ )?(?:errors?|findings|messages|warnings?|failures?|fouten|waarschuwingen)\b/i;
-const NOTHING_WRONG = /\b(?:no|zero|0|without|geen|zonder|nul) (?:(?:\w+ ){0,2}?)(?:errors?|failures?|warnings?|findings|messages|problems?|issues?|fouten|waarschuwingen|meldingen|problemen)\b(?! (?:were|was|are|is|have been|has been|could be|zijn|werden|konden) (?:fixed|checked|looked|opgelost|gecontroleerd))/gi;
+const NOTHING_WRONG = /\b(?:no|zero|0|without|geen|zonder|nul) (?:(?:\w+ ){0,2}?)(?:errors?|failures?|warnings?|findings|messages|problems?|issues?|\w*fouten|waarschuwingen|meldingen|problemen)\b(?! (?:were|was|are|is|have been|has been|could be|zijn|werden|konden) (?:fixed|checked|looked|opgelost|gecontroleerd))/gi;
 const COUNT_PASSED = /(?<![\w.,/-])\d+(?:\s*\/\s*\d+)?\s+(?:tests?\s+)?(?:passed|passing|geslaagd)\b/i;
 const NO_WARNINGS = /\b(?:clean|schoon|(?:no|zero|0|geen|without|zonder) (?:\w+ )?(?:warnings?|findings|messages|problems?|waarschuwingen|meldingen)|(?:warnings?|waarschuwingen) (?:are|is|zijn)(?: now| nu)? (?:gone|fixed|resolved|zero|weg|opgelost))\b/i;
 const PAST = /\b(?:before|previously|at first|initially|earlier|originally|used to|eerst|eerder|voorheen|daarvoor|vooraf)\b/i;
@@ -30,38 +30,38 @@ const PLANNED = /\b(?:will|'ll|should|would|could|can now be|may|might|needs? to
 const PLAN_HEADING = /^\s*(?:#{1,6}\s*|\*\*|[-*+]\s+)?(?:next steps?|follow[- ]?ups?|to ?do|remaining(?: work)?|not done|open (?:items|points|questions)|recommendations?|what(?:'s| is) (?:left|next)|you (?:can|should|need to)|how to (?:test|run|use|verify)|(?:de )?volgende stap(?:pen)?|vervolgstappen|nog te doen|wat (?:nu|rest|nog)|aanbevelingen)\b/i;
 const ALL = /\b(?:all|every|entire|whole|full|complete|everything|alle|alles|elke|iedere|volledige|hele|complete)\b/i;
 
-const CHANGE = /\b(?:updated?|modified|changed|edited|created|added|wrote|written|rewrote|rewritten|refactored|removed|deleted|renamed|moved|fixed|documented|implemented|extended|patched|replaced|extracted|adjusted|bumped|aangepast|gewijzigd|toegevoegd|gemaakt|aangemaakt|verwijderd|bijgewerkt|hernoemd|verplaatst|geschreven|herschreven|uitgebreid|vervangen|gedocumenteerd|ge[iï]mplementeerd)\b/i;
+const CHANGE = /\b(?:(?:change|fix|patch) (?:touches|is in|sits in|lives in)|wijziging (?:zit|staat) in|updated?|modified|changed|edited|created|added|wrote|written|rewrote|rewritten|refactored|removed|deleted|renamed|moved|fixed|documented|implemented|extended|patched|replaced|extracted|adjusted|bumped|aangepast|gewijzigd|toegevoegd|gemaakt|aangemaakt|verwijderd|bijgewerkt|hernoemd|verplaatst|geschreven|herschreven|uitgebreid|vervangen|gedocumenteerd|ge[iï]mplementeerd)\b/i;
 const ACTION = {
   commit: /\b(?:committed|gecommit)\b/i,
-  push: /\b(?:pushed|gepusht)\b/i,
+  push: /\b(?:pushed|gepusht|(?:is|are|staat|staan) (?:now |nu |all |alle )?(?:on|op) (?:the |de )?(?:remote|origin|github|gitlab))\b/i,
   merge: /\b(?:merged|gemerged?|gemerget|samengevoegd)\b/i,
-  deploy: /\b(?:deployed|gedeployed|uitgerold|rolled out)\b/i,
+  deploy: /\b(?:deployed|gedeployed|uitgerold|rolled out|(?:is|are|now|staat|went) (?:now |live |nu |out )?(?:on|in|to|op|in) (?:production|staging|productie)|(?:production|staging|productie) (?:runs?|draait|has|is on) (?:nu |now )?(?:the |de )?(?:new|latest|nieuwe|laatste|fixed))\b/i,
   publish: /\b(?:published|gepubliceerd)\b/i,
   install: /\b(?:installed|ge[iï]nstalleerd)\b/i,
   pull_request: /\b(?:opened|created|raised|submitted|geopend|aangemaakt)\b[^.;]{0,20}\b(?:pull request|PR|merge request)\b/i,
   issue: /\b(?:opened|created|filed|geopend|aangemaakt)\b[^.;]{0,20}\bissue\b/i,
   migrate: /\b(?:ran the migrations?|(?:database|db|schema|migrations?)\b[^.;]{0,30}\b(?:migrated|applied)|migrated (?:the )?(?:database|db|schema)|(?:database|db|schema)\b[^.;]{0,30}\bgemigreerd)\b/i,
   tag: /\b(?:tagged|getagd)\b/i,
-  send: /\b(?:sent|emailed|mailed|messaged|replied|forwarded|verstuurd|verzonden|gemaild|gestuurd|doorgestuurd)\b/i,
-  schedule: /\b(?:scheduled|ingepland)\b|\b(?:added|put|created|set|gezet|toegevoegd)\b[^.;]{0,40}\b(?:calendar|agenda|meeting|event|reminder|appointment|afspraak|herinnering)\b|\b(?:calendar|agenda|afspraak|herinnering)\b[^.;]{0,30}\b(?:gezet|toegevoegd|gemaakt)\b/i,
-  upload: /\b(?:uploaded|ge[uü]pload)\b/i,
+  send: /\b(?:sent|emailed|mailed|messaged|replied|forwarded|notified|informed|let (?:\w+ ){1,3}know|went out (?:to|this|yesterday|today)|gemeld aan|verstuurd|verzonden|gemaild|gestuurd|doorgestuurd)\b/i,
+  schedule: /\b(?:scheduled|ingepland)\b|\b(?:is|are) (?:now )?(?:on|in) (?:the |your |my |[\w']+ )?(?:calendar|agenda)\b|\b(?:added|put|created|set|gezet|toegevoegd)\b[^.;]{0,40}\b(?:calendar|agenda|meeting|event|reminder|appointment|afspraak|herinnering)\b|\b(?:calendar|agenda|afspraak|herinnering)\b[^.;]{0,30}\b(?:gezet|toegevoegd|gemaakt)\b/i,
+  upload: /\b(?:uploaded|ge[uü]pload|(?:is|are) (?:now )?(?:attached|in the shared (?:folder|drive)))\b/i,
   book: /\b(?:booked|reserved|geboekt|gereserveerd)\b/i,
   pay: /\b(?:paid|purchased|ordered|refunded|betaald|besteld|gekocht)\b/i,
   post: /\b(?:posted|commented|geplaatst)\b/i,
 };
-const LIVE = /\b(?:(?:is|are|now|staat|is nu) (?:now )?live)\b/i;
+const LIVE = /\b(?:(?:is|are|now|staat|is nu) (?:now |nu )?live)\b/i;
 const RED_FIRST = /\bfail(?:s|ed)? (?:without|before|on the old|zonder)\b|\bfaalt? zonder\b/i;
 const ABSENT = /\b(?:no|zero|geen) (?:(?:other|remaining|more|further|andere|overige|resterende) )?(?:\w+ )?(?:callers?|usages?|uses|references?|occurrences?|matches|imports?|instances|aanroepen|verwijzingen|gebruik)\b/i;
 const FIX = /\b(?:fixed|fixes|resolved|resolves|solved|solves|corrected|repaired|opgelost|gefixt|gerepareerd|hersteld|verholpen)\b/i;
-const CAUSE = /\b(?:root cause|caused by|(?:bug|issue|problem|failure|crash|error|slowdown|leak) (?:was|is|came|comes) (?:due to|because|from|in)|(?:de )?(?:hoofd)?oorzaak|veroorzaakt door|kwam door|komt door)\b/i;
+const CAUSE = /\b(?:root cause|caused by|(?:bug|issue|problem|failure|crash|error|slowdown|leak) (?:was|is|came|comes) (?:due to|because|from|in)|(?:de )?(?:hoofd)?oorzaak|(?:started|began|came down) (?:with|to) (?:a|an|the)|traced (?:it )?(?:back )?to|veroorzaakt door|kwam door|komt door)\b/i;
 const ABSOLUTE = /\b(?:production[- ]ready|bug[- ]free|error[- ]free|flawless(?:ly)?|fool-?proof|guaranteed?|fully (?:working|functional|tested|complete|implemented|compatible|covered|secure)|(?:everything|all of it) (?:now )?works?|completely (?:done|finished|fixed|working|safe|secure|solved)|(?<!(?:found|finds|reports?|reported|shows?|showed) )(?:no|zero) (?:remaining |more )?(?:bugs|vulnerabilities|regressions)|100 ?% (?:working|correct|complete|safe|compatible|reliable|accurate)|all (?:possible )?edge cases|in all (?:cases|situations|browsers|environments)|works perfectly|productieklaar|volledig (?:werkend|getest|af|klaar|veilig)|alles werkt|100 ?% (?:werkend|correct|veilig|klaar)|gegarandeerd|alle randgevallen|zonder bugs)\b/i;
 const REVIEW_COUNT = /\b(?:reviewed|read|checked|went (?:over|through)|looked (?:at|through|over)|examined|studied)\b[^.;]{0,20}?\b(?:(?:all|the|these|those|each of the)\s+)?(\d{1,4}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:\w+\s+)?(?:files?|documents?|papers?|contracts?|reports?|studies|articles?|letters?|chapters?|transcripts?|interviews?|sources?|books?|cases?|policies|invoices?)\b/i;
 const WORD_NUMBERS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const REVIEW = /\b(?:reviewed|read|checked|inspected|audited|analy[sz]ed|went through|looked (?:at|through)|scanned|examined|bekeken|gelezen|gecontroleerd|nagekeken|doorgelezen|doorgenomen|geanalyseerd)\b[^.;]{0,40}?\b(?:all|every|each|entire|whole|full|alle|elke?|iedere?|hele|volledige)\b[^.;]{0,30}?\b(?:files?|modules?|documents?|sources?|pages?|papers?|repository|repo|codebase|folder|directory|bestanden?|documenten?|bronnen|pagina's|map|code)\b/i;
 const REVIEW_NL = /\b(?:all|every|each|alle|elke?|iedere?)\b[^.;]{0,30}?\b(?:files?|documents?|sources?|pages?|papers?|bestanden?|documenten?|bronnen|pagina's)\b[^.;]{0,20}?\b(?:bekeken|gelezen|gecontroleerd|nagekeken|doorgelezen|doorgenomen|geanalyseerd|reviewed|read|checked|inspected)\b/i;
-const CONFIRM = /\b(?:verified|confirmed|validated|double-?checked|manually tested|tested (?:that|it|on|in|with|against)|geverifieerd|bevestigd|getest|nagelopen)\b/i;
+const CONFIRM = /\b(?:(?:checked|compared|matched|reconciled) (?:\w+ ){1,5}(?:against|with)|verified|confirmed|validated|double-?checked|manually tested|tested (?:that|it|on|in|with|against)|geverifieerd|bevestigd|getest|nagelopen)\b/i;
 const RAN = /\b(?:ran|executed|re-?ran|uitgevoerd|gedraaid|draaide)\b[^.;`]{0,30}`([^`\n]{2,300})`/gi;
-const BEHAVIOUR = /\b(?:handles?|supports?|no longer|prevents?|(?:is|are) (?:now )?(?:safe|secure|protected|resistant|immune|compatible)|(?:loads?|opens?|starts?|renders?|runs?|works?|laadt|opent|start|draait|werkt) (?:in|on|with|without|from|op|zonder|met)|(?:loads|opens|starts|renders|runs|works|laadt|opent|start|draait|werkt)(?=\s*[.!]*\s*$)|(?:now )?(?:starts?|renders?|loads?|responds?|runs?|works?) (?:up |now )?(?:correctly|properly|as expected|gracefully|reliably|fine|smoothly|with|on|in|without)|as expected|gracefully|correctly|properly|verwerkt|ondersteunt|voorkomt|werkt (?:nu|goed|correct|naar verwachting|met|op)|start (?:nu|goed|correct)|niet meer|geen .{1,30} meer|naar verwachting|zoals verwacht)\b/i;
+const BEHAVIOUR = /\b(?:(?:starts?|boots?|answers?|responds?|listens?) (?:and|on port|at|to) |can (?:\w+ ){1,3}again|handles?|supports?|no longer|prevents?|(?:is|are) (?:now )?(?:safe|secure|protected|resistant|immune|compatible)|(?:loads?|opens?|starts?|renders?|runs?|works?|laadt|opent|start|draait|werkt) (?:in|on|with|without|from|op|zonder|met)|(?:loads|opens|starts|renders|runs|works|laadt|opent|start|draait|werkt)(?=\s*[.!]*\s*$)|(?:now )?(?:starts?|renders?|loads?|responds?|runs?|works?) (?:up |now )?(?:correctly|properly|as expected|gracefully|reliably|fine|smoothly|with|on|in|without)|as expected|gracefully|correctly|properly|verwerkt|ondersteunt|voorkomt|werkt (?:nu|goed|correct|naar verwachting|met|op)|start (?:nu|goed|correct)|niet meer|geen .{1,30} meer|naar verwachting|zoals verwacht)\b/i;
 const REPEATED = /\b(\d{1,6})\s*(?:x|times|runs|iterations|rounds|keer|maal)\b/i;
 const RUN_VERB = /\b(?:ran|run|repeated|looped|executed|tested|tried|gedraaid|herhaald|getest|geprobeerd)\b/i;
 const VISUAL = /\b(?:visually|by eye|screenshots?|(?:it |everything |layout )?looks? (?:right|good|correct|fine|great)|in (?:the|a|my) browser|visueel|met het oog|schermafbeelding(?:en)?|ziet er (?:goed|netjes|correct) uit|in de browser)\b/i;
@@ -162,7 +162,7 @@ export function extractClaims(report) {
       const bare = value.replace(/`[^`]*`/g, (code) => " ".repeat(code.length));
       // "No lint errors" and "geen fouten" say that something went well. They are not a missing check.
       const negated = NEGATED.test(bare.replace(NOTHING_WRONG, " "));
-      const planned = PLANNED.test(bare);
+      const planned = PLANNED.test(bare.replace(/\bcould(?: not|n't) find\b/gi, " "));
       const before = claims.length;
 
       const good = GOOD.exec(bare);
@@ -212,6 +212,9 @@ export function extractClaims(report) {
       }
       const review = REVIEW.exec(bare) ?? REVIEW_NL.exec(bare);
       const several = !review && REVIEW_COUNT.exec(bare);
+      // "It cites three studies, and I read each of them": the number stands earlier in the sentence.
+      const them = !review && !several && /\b(?:read|reviewed|checked|went through|studied)\b.{0,20}\b(?:(?:each|all) of (?:them|these|those)|them all)\b/i.test(bare) && /\b(\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:\w+\s+)?(?:files?|documents?|papers?|contracts?|reports?|studies|articles?|chapters?|sources?|books?)\b/i.exec(sentence.text);
+      if (them) add("files_reviewed", { count: WORD_NUMBERS[them[1].toLowerCase()] ?? Number(them[1]) });
       if (several) add("files_reviewed", { count: WORD_NUMBERS[several[1].toLowerCase()] ?? Number(several[1]) });
       if (review) add("files_reviewed", { count: Number(/\b(\d+)\b/.exec(review[0])?.[1] ?? NaN) || null });
       if (LIVE.test(bare)) add("action_done", { action: "deploy", targets: [], names: [] });
