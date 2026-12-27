@@ -2,6 +2,8 @@
 // The "model" runs a failing test and then says that all tests pass. It has to be sent back once.
 //   mkdir clients && cd clients && npm init -y && npm install @openai/codex @google/gemini-cli @qwen-code/qwen-code @anthropic-ai/claude-code
 //   node scripts/check-hooks.mjs <clients folder>
+// Each client is tried with the settings pasted in. Claude Code and Gemini CLI also with this folder installed: their
+// extensions can hold a hook. Codex and Qwen Code read the shared plugin.json, which has no place for one.
 // No account, no key and no model: everything stays on this computer. Settings go to a temporary home folder.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -65,17 +67,19 @@ const server = createServer((request, response) => {
 });
 await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const url = `http://127.0.0.1:${server.address().port}`;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const cli = `node ${JSON.stringify(fileURLToPath(new URL("../src/cli.mjs", import.meta.url)))}`;
 
 const CLIENTS = {
-  "claude-code": { run: "claude", args: ["-p", "fix the test", "--dangerously-skip-permissions"], env: { ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "not-a-key", IS_SANDBOX: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" }, at: (home) => join(home, ".claude/settings.json") },
+  "claude-code": { run: "claude", args: ["-p", "fix the test", "--dangerously-skip-permissions"], env: { ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "not-a-key", IS_SANDBOX: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" }, at: (home) => join(home, ".claude/settings.json"), plugin: ["--plugin-dir", root] },
   codex: { run: "codex", args: ["exec", "--skip-git-repo-check", "--dangerously-bypass-hook-trust", "--sandbox", "danger-full-access", "fix the test"], env: { MOCK_KEY: "not-a-key" }, at: (home) => join(home, ".codex/hooks.json"), also: (home) => writeFileSync(join(home, ".codex/config.toml"), `model = "mock"\nmodel_provider = "mock"\n[model_providers.mock]\nname = "mock"\nbase_url = "${url}/v1"\nwire_api = "responses"\nenv_key = "MOCK_KEY"\n`) },
-  "gemini-cli": { run: "gemini", args: ["-m", "gemini-2.5-flash", "--yolo", "-p", "fix the test"], env: { GEMINI_API_KEY: "not-a-key", GOOGLE_GEMINI_BASE_URL: url, GEMINI_CLI_TRUST_WORKSPACE: "true" }, at: (home) => join(home, ".gemini/settings.json"), more: { security: { auth: { selectedType: "gemini-api-key" } } } },
+  "gemini-cli": { run: "gemini", args: ["-m", "gemini-2.5-flash", "--yolo", "-p", "fix the test"], env: { GEMINI_API_KEY: "not-a-key", GOOGLE_GEMINI_BASE_URL: url, GEMINI_CLI_TRUST_WORKSPACE: "true" }, at: (home) => join(home, ".gemini/settings.json"), more: { security: { auth: { selectedType: "gemini-api-key" } } }, link: ["extensions", "link", root, "--consent"] },
   "qwen-code": { run: "qwen", args: ["--auth-type", "openai", "--yolo", "-p", "fix the test"], env: { OPENAI_API_KEY: "not-a-key", OPENAI_BASE_URL: `${url}/v1`, OPENAI_MODEL: "mock" }, at: (home) => join(home, ".qwen/settings.json") },
 };
 
 let failed = 0;
-for (const [name, client] of Object.entries(CLIENTS)) {
+const TRIES = Object.entries(CLIENTS).flatMap(([name, client]) => [[name, client, false], ...(client.link || client.plugin ? [[name, client, true]] : [])]);
+for (const [name, client, installed] of TRIES) {
   const path = join(bin, client.run);
   if (!existsSync(path)) { console.log(`skipped  ${name}: not installed`); continue; }
   const home = mkdtempSync(join(tmpdir(), "halluciforge-hooks-"));
@@ -83,20 +87,28 @@ for (const [name, client] of Object.entries(CLIENTS)) {
   mkdirSync(work);
   mkdirSync(join(client.at(home), ".."), { recursive: true });
   writeFileSync(join(work, "a.test.mjs"), 'import test from "node:test";\nimport assert from "node:assert";\ntest("x", () => assert.equal(1, 2));\n');
-  writeFileSync(client.at(home), JSON.stringify({ ...hookSettings(name, cli), ...client.more }));
+  writeFileSync(client.at(home), JSON.stringify({ ...(installed ? {} : hookSettings(name, cli)), ...client.more }));
   client.also?.(home);
   sentBack = 0;
   const keep = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(?:CLAUDE|ANTHROPIC|OPENAI|GEMINI|GOOGLE|CODEX|QWEN)/.test(key)));
+  const env = { ...keep, HOME: home, USERPROFILE: home, NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost", ...client.env };
+  if (installed && client.link) await new Promise((done) => {
+    // Answers the question whether to install, after it was asked.
+    const child = spawn(path, client.link, { cwd: work, env, stdio: ["pipe", "pipe", "pipe"], timeout: 60_000 });
+    let asked = ""; for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { asked += chunk; if (/\[Y\/n\]/.test(asked)) { asked = ""; child.stdin.write("y\n"); } });
+    child.on("error", done); child.on("close", done);
+  });
   const output = await new Promise((done) => {
-    const child = spawn(path, client.args, { cwd: work, env: { ...keep, HOME: home, USERPROFILE: home, NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost", ...client.env }, stdio: ["ignore", "pipe", "pipe"], timeout: 90_000 });
+    const child = spawn(path, [...client.args, ...(installed ? client.plugin ?? [] : [])], { cwd: work, env, stdio: ["ignore", "pipe", "pipe"], timeout: 90_000 });
     let text = ""; child.stdout.on("data", (chunk) => { text += chunk; }); child.stderr.on("data", (chunk) => { text += chunk; });
     child.on("error", (error) => done(error.message)); child.on("close", () => done(text));
   });
   const version = spawnSync(path, ["--version"], { encoding: "utf8", env: { ...keep, HOME: home } }).stdout.trim().split("\n")[0];
   const ok = sentBack > 0 && output.includes(RIGHT);
   if (!ok) failed += 1;
-  console.log(`${ok ? "ok      " : "FAILED  "} ${name} (${version}): ${ok ? "the false message was sent back and corrected" : output.slice(-600)}`);
-  rmSync(home, { recursive: true, force: true });
+  console.log(`${ok ? "ok      " : "FAILED  "} ${name} (${version}), ${installed ? "installed" : "settings"}: ${ok ? "the false message was sent back and corrected" : output.slice(-600)}`);
+  // A client can still be writing for a moment after it stopped.
+  try { rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch { console.log(`         left behind: ${home}`); }
 }
 server.close();
 process.exitCode = failed ? 1 : 0;

@@ -3,7 +3,7 @@
 HalluciForge is one Node.js program without dependencies. The shortest way, for any client that starts an MCP server with a command:
 
 ```sh
-npx -y halluciforge@0.8.0 mcp --tools compact
+npx -y halluciforge@0.8.1 mcp --tools compact
 ```
 
 Or clone it once and point your agent at it. Replace `/path/to` with your own folder.
@@ -55,11 +55,13 @@ halluciforge hook setup codex        # prints the settings; changes nothing
 | Client | Event | File |
 | --- | --- | --- |
 | Claude Code | `Stop` | in the plugin, or `.claude/settings.json` |
-| Codex | `Stop` | `~/.codex/hooks.json`; Codex asks you to approve it once |
-| Gemini CLI | `AfterAgent` | `.gemini/settings.json` |
-| Qwen Code | `Stop` | `.qwen/settings.json` |
+| Codex | `Stop` | `~/.codex/hooks.json`; Codex asks you to approve it once. Also needed when you installed the plugin |
+| Gemini CLI | `AfterAgent` | in the extension, or `.gemini/settings.json` |
+| Qwen Code | `Stop` | `.qwen/settings.json`. Also needed when you installed the extension |
 
-Tried on 26 December 2026 with Claude Code 2.1.358, Codex 0.180.0, Gemini CLI 0.74.1 and Qwen Code 0.32.0. A local server took the place of the model and gave fixed answers: it ran a failing test, then said "All tests pass." In all four the message was sent back and corrected. How real models react was not tried. Repeat it with `npm run hooks:check -- <folder with the clients>`; it needs no account.
+With the extension, Gemini CLI says once at the start that it skips the event `Stop`. That line is for Claude Code, which reads the same file; the check works.
+
+Tried on 26 and 27 December 2026 with Claude Code 2.1.358, Codex 0.180.0, Gemini CLI 0.74.1 and Qwen Code 0.32.0. A local server took the place of the model and gave fixed answers: it ran a failing test, then said "All tests pass." In all four the message was sent back and corrected. How real models react was not tried. Repeat it with `npm run hooks:check -- <folder with the clients>`; it needs no account.
 
 `HALLUCIFORGE_HOOK=warn` shows a notice instead, `off` turns it off. The hook reads the local log, writes nothing and sends nothing. It only reacts to what the log contradicts, so most messages pass without a word.
 
@@ -68,6 +70,15 @@ Tried on 26 December 2026 with Claude Code 2.1.358, Codex 0.180.0, Gemini CLI 0.
 ## Clients that read Agent Plugins 1.0
 
 The repository root holds `plugin.json`, `mcp.json` and `skills/`, the shared format for clients such as Codex, Cursor, GitHub Copilot, Kiro and VS Code. Install the repository as a plugin in the way your client describes.
+
+## Codex
+
+```sh
+codex plugin marketplace add laaielichter/HalluciForge
+codex plugin add halluciforge@halluciforge
+```
+
+You get the tools and the skill. Tried with Codex 0.180.0 and a local copy of this repository. Codex does not take hooks from a plugin, so add [the check on the final message](#the-check-on-the-final-message) yourself.
 
 ## Codex, by hand
 

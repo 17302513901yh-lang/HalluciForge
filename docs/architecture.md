@@ -1,6 +1,6 @@
 # Architecture map
 
-Text-only map of HalluciForge 0.8.0, checked against the files in `src/`. All entry points call the same `run(name, args)` dispatcher.
+Text-only map of HalluciForge 0.8.1, checked against the files in `src/`. All entry points call the same `run(name, args)` dispatcher.
 
 ```text
  SDK                         CLI (src/cli.mjs)
