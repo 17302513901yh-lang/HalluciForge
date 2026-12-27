@@ -41,6 +41,20 @@ test("each client gets its own word to go on, once, and silence when the message
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
+test("the installed hook file serves Claude Code and Gemini CLI, and reads a log of another client", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { hooks } = JSON.parse(readFileSync(new URL("../hooks/hooks.json", import.meta.url), "utf8"));
+  const command = (event) => hooks[event][0].hooks[0].command;
+  assert.match(command("Stop"), /\$\{CLAUDE_PLUGIN_ROOT\}.* hook claude-code$/);
+  assert.match(command("AfterAgent"), /\$\{extensionPath\}.* hook gemini-cli$/);
+  const folder = mkdtempSync(join(tmpdir(), "hf-"));
+  try {
+    const path = join(folder, "q.jsonl");
+    writeFileSync(path, LOGS["qwen-code"]);
+    assert.equal(stopHook({ transcript_path: path, last_assistant_message: "All tests pass." }).decision, "block");
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
 test("setup prints settings and changes nothing", () => {
   const cli = (...args) => spawnSync(process.execPath, [new URL("../src/cli.mjs", import.meta.url).pathname, ...args], { encoding: "utf8", input: "" });
   for (const client of Object.keys(HOOKS)) {

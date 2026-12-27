@@ -28,6 +28,8 @@ export function stopHook(input, mode = "block", client = "claude-code") {
     const source = readFileSync(input.transcript_path);
     if (source.length > MAX_BYTES) return null;
     session = readTranscript(source.toString("utf8"), client);
+    // Qwen Code runs the same hook file as Claude Code, but writes another log.
+    if (!session.records.length) session = readTranscript(source.toString("utf8"), "auto");
   } catch { return null; }
   const report = typeof input[said] === "string" && input[said].trim() ? input[said] : session.report;
   if (!report || !session.records.length) return null;

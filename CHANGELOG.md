@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.1
+
+### Fixed
+
+- The Gemini CLI extension did not hold the check on the final message; it only worked after pasting the settings. Installing is now enough.
+- The hook reads the log also when another client than Claude Code runs the plugin's hook file.
+- The docs say that Codex and Qwen Code need the settings even when the plugin is installed: they do not take a hook from it.
+- Installing the plugin in Codex is described.
+
 ## 0.8.0
 
 The check on the final message now also works in Codex, Gemini CLI and Qwen Code. That matters because agents hardly use a checking tool by themselves.

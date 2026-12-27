@@ -8,13 +8,13 @@
     "source": "github"
   },
   "websiteUrl": "https://laaielichter.github.io/HalluciForge/",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "halluciforge",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
