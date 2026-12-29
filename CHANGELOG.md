@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A [contributing guide](CONTRIBUTING.md). Thanks to @17302513901yh-lang, who also ran every command in it and told us which tests fail on Windows (#106).
+- A [code of conduct](CODE_OF_CONDUCT.md), a new first page and a new website.
+
 ## 0.9.0
 
 HalluciForge now looks at the work itself, not only at what was said about it.

@@ -3,9 +3,21 @@
   "name": "halluciforge",
   "version": "0.9.0",
   "description": "Checks what an agent claims against what really happened, and turns what it invented into testable ideas.",
-  "author": { "name": "laaielichter", "url": "https://github.com/laaielichter" },
+  "author": {
+    "name": "laaielichter",
+    "url": "https://github.com/laaielichter"
+  },
   "homepage": "https://laaielichter.github.io/HalluciForge/",
   "repository": "https://github.com/laaielichter/HalluciForge",
   "license": "MIT",
-  "keywords": ["hallucination", "verification", "agents", "mcp", "grounding", "ideas"]
+  "keywords": [
+    "hallucination",
+    "hallucination-detection",
+    "verification",
+    "code-review",
+    "ai-agents",
+    "mcp",
+    "slopsquatting",
+    "grounding"
+  ]
 }
