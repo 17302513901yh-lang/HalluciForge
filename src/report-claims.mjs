@@ -228,7 +228,7 @@ export function extractClaims(report) {
       if (ABSOLUTE.test(bare)) add("absolute", { phrase: ABSOLUTE.exec(bare)[0] });
       const confirm = CONFIRM.exec(bare);
       if (confirm && !review && !visual && !kinds.length) add("confirmed", { object: value.slice(confirm.index + confirm[0].length) });
-      if (SAME_BEHAVIOUR.test(bare)) add("behaviour_kept");
+      if (SAME_BEHAVIOUR.test(bare)) add("behaviour_kept", { names: codeNames(value).filter((name) => IDENTIFIER.test(name) && !paths.includes(name)), paths });
       const onlyFiles = claims.slice(before).every((claim) => ["files_changed", "only_changed", "symbol_added"].includes(claim.type));
       if (onlyFiles && BEHAVIOUR.test(bare.replace(/\bto (?:handle|support|prevent)\b/gi, " ")) && !/\b(?:already|al|existing|bestaande)\b/i.test(bare)) add("behaviour", { object: value });
       if (claims.length === before && (FROM_TO.test(bare) || MEASURE.test(bare)) && /\d/.test(bare)) add("measurement", { object: value });

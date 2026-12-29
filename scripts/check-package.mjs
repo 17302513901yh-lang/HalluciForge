@@ -12,7 +12,7 @@ const manifest = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
 assert.equal(manifest.name, "halluciforge");
 assert.equal(manifest.private, undefined);
 assert.equal(manifest.publishConfig?.access, "public");
-assert.ok(manifest.files.every((path) => /^src\/[a-z][a-z-]+\.mjs$/u.test(path)));
+assert.ok(manifest.files.every((path) => /^src\/[a-z][a-z-]+\.mjs$/u.test(path) || path === "src/python-names.py"));
 assert.equal(new Set(manifest.files).size, manifest.files.length);
 
 function node(args, cwd = repo, input) {

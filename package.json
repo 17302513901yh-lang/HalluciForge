@@ -44,7 +44,9 @@
     "src/agent-catalog.mjs",
     "src/agent-tools.mjs",
     "src/api-names.mjs",
+    "src/behaviour-diff.mjs",
     "src/call-check.mjs",
+    "src/check.mjs",
     "src/claim-gate.mjs",
     "src/cli.mjs",
     "src/consensus.mjs",
@@ -68,8 +70,10 @@
     "src/mcp.mjs",
     "src/miss-extract.mjs",
     "src/miss-mining.mjs",
+    "src/packages.mjs",
     "src/paired-summary.mjs",
     "src/prose-claims.mjs",
+    "src/python-names.py",
     "src/quote-check.mjs",
     "src/reality-tools.mjs",
     "src/ref-check.mjs",
@@ -80,6 +84,7 @@
     "src/review-catalog.mjs",
     "src/review-tools.mjs",
     "src/schema.mjs",
+    "src/script-names.mjs",
     "src/source-evidence.mjs",
     "src/statement-tools.mjs",
     "src/stop-hook.mjs",
@@ -91,7 +96,8 @@
     "src/tools.mjs",
     "src/transcript.mjs",
     "src/unexpected-result.mjs",
-    "src/word-swap.mjs"
+    "src/word-swap.mjs",
+    "src/workspace.mjs"
   ],
   "publishConfig": {
     "access": "public",

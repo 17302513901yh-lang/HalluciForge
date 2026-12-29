@@ -7,9 +7,13 @@ import { createServer, handleLine } from "./mcp.mjs";
 import { FORMATS } from "./tool-formats.mjs";
 import { PROFILES, selectTools } from "./tools.mjs";
 
-const HELP = `halluciforge tools | mcp | audit | scan | names | measure | misses | mine | replay | hook | <tool-name>
+const CHECK_FORMATS = ["text", "json", "markdown", "sarif", "github"];
+const HELP = `halluciforge check | tools | mcp | audit | scan | names | measure | misses | mine | replay | hook | <tool-name>
 Pass JSON arguments via stdin.
 
+  halluciforge check [folder] [--report file] [--session transcript] [--base branch] [--online] [--strict] [--format ${CHECK_FORMATS.join("|")}]
+                                                      check the change in a git folder: invented names and packages, weakened
+                                                      tests, and a report that says something else. --report - reads standard input
   halluciforge mcp [--tools ${Object.keys(PROFILES).join("|")}]      start the MCP server (stdio)
   halluciforge tools [--tools ...] [--format ${Object.keys(FORMATS).join("|")}]
   halluciforge audit <transcript> [--report file] [--diff file] [--format auto|claude-code|anthropic|openai|records] [--json]
@@ -28,7 +32,7 @@ Pass JSON arguments via stdin.
   halluciforge hook setup <client>                    print the settings that turn this on; changes nothing
   halluciforge <tool-name> < arguments.json           run one tool
 
-audit, scan, names and measure exit with 1 when they find a problem and 2 when they cannot run.`;
+check, audit, scan, names and measure exit with 1 when they find a problem and 2 when they cannot run.`;
 
 const LIMIT = 16_000_000;
 const [mode, ...rest] = process.argv.slice(2);
@@ -92,6 +96,18 @@ async function main() {
     const result = run("hf_audit_report", { report: text.slice(0, 40000), records: session.records.slice(-1000), recordsComplete: session.records.length <= 1000, ...(diff ? { diff: diff === "-" ? await stdin() : readFileSync(diff, "utf8") } : {}) });
     if (json) write(result); else console.log(printAudit(result));
     if (["correct_before_sending", "evidence_missing"].includes(result.status)) process.exitCode = 1;
+    return;
+  }
+  if (mode === "check") {
+    const { _: [folder = "."], report, session, base, online, strict, json, format = json ? "json" : "text" } = options(rest, { report: "value", session: "value", base: "value", online: "flag", strict: "flag", json: "flag", format: "value" });
+    if (!CHECK_FORMATS.includes(format)) throw new Error(`Unknown format "${format}". Formats: ${CHECK_FORMATS.join(", ")}`);
+    const { checkWork, FORMATS: render } = await import("./check.mjs");
+    const read = async (file) => (file === "-" ? await stdin() : readFileSync(file, "utf8"));
+    const log = session ? (await import("./transcript.mjs")).readTranscript(await read(session), "auto") : undefined;
+    const result = await checkWork({ folder, report: report ? await read(report) : "", session: log, base, online: online || process.env.HALLUCIFORGE_ONLINE === "1" });
+    console.log(render[format](result, manifest.version));
+    if (format === "github" && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${render.markdown(result)}\n`);
+    if (result.problems.some((entry) => strict || entry.level === "error")) process.exitCode = 1;
     return;
   }
   if (mode === "scan") {
@@ -164,7 +180,7 @@ async function main() {
     return;
   }
   if (mode === "hook") {
-    const { HOOKS, hookSettings, stopHook } = await import("./stop-hook.mjs");
+    const { HOOKS, hookSettings, endOfTurn } = await import("./stop-hook.mjs");
     const setup = rest[0] === "setup";
     const client = setup ? rest[1] : rest[0];
     if (!Object.hasOwn(HOOKS, client ?? "")) throw new Error(`Supported hooks: ${Object.keys(HOOKS).join(", ")}`);
@@ -175,7 +191,7 @@ async function main() {
     }
     let input = null;
     try { input = JSON.parse(await stdin()); } catch { return; }
-    const out = stopHook(input, process.env.HALLUCIFORGE_HOOK ?? "block", client);
+    const out = await endOfTurn(input, process.env.HALLUCIFORGE_HOOK ?? "block", client, { online: process.env.HALLUCIFORGE_ONLINE === "1" });
     if (out) write(out);
     return;
   }
@@ -207,5 +223,5 @@ const printScan = (result) => [
 
 try { await main(); } catch (error) {
   console.error(error.message);
-  process.exitCode = ["audit", "scan", "names", "measure", "misses", "replay"].includes(mode) ? 2 : 1;
+  process.exitCode = ["check", "audit", "scan", "names", "measure", "misses", "replay"].includes(mode) ? 2 : 1;
 }

@@ -1,0 +1,49 @@
+name: HalluciForge check
+description: Checks a pull request for invented names and packages, weakened tests, and a description that says something else than the change.
+author: laaielichter
+branding:
+  icon: check-square
+  color: blue
+inputs:
+  folder:
+    description: The folder with the checked-out repository. Check out with fetch-depth 0.
+    default: .
+  base:
+    description: Branch or commit to compare with. In a pull request this is its base.
+    default: ""
+  report:
+    description: A file with the report to check. In a pull request this is its description.
+    default: ""
+  online:
+    description: Look up added packages in the public registry. Only their names are sent.
+    default: "true"
+  strict:
+    description: Also fail on things that are only unproven.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        # Everything from outside goes through the environment or a file, never into the script itself.
+        HF_FOLDER: ${{ inputs.folder }}
+        HF_BASE: ${{ inputs.base }}
+        HF_REPORT: ${{ inputs.report }}
+        HF_ONLINE: ${{ inputs.online }}
+        HF_STRICT: ${{ inputs.strict }}
+        HF_PULL_BASE: ${{ github.event.pull_request.base.sha }}
+        HF_ACTION: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        args=(check "$HF_FOLDER" --format github)
+        base="${HF_BASE:-$HF_PULL_BASE}"
+        if [ -n "$base" ]; then args+=(--base "$base"); fi
+        report="$HF_REPORT"
+        if [ -z "$report" ] && [ -n "$HF_PULL_BASE" ]; then
+          report="$RUNNER_TEMP/halluciforge-report.md"
+          node -e 'const fs = require("node:fs"); fs.writeFileSync(process.argv[1], JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).pull_request.body ?? "")' "$report"
+        fi
+        if [ -n "$report" ]; then args+=(--report "$report"); fi
+        if [ "$HF_ONLINE" = "true" ]; then args+=(--online); fi
+        if [ "$HF_STRICT" = "true" ]; then args+=(--strict); fi
+        node "$HF_ACTION/src/cli.mjs" "${args[@]}"
