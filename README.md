@@ -1,28 +1,23 @@
-# HalluciForge
+<p align="center"><a href="https://laaielichter.github.io/HalluciForge/"><img src="https://laaielichter.github.io/HalluciForge/og.png" width="840" alt="An agent's report with its false statements marked in red: a refactor that changed an operator, a Python function that does not exist, a test that was removed and a misspelled package"></a></p>
 
-**Catch what your agent made up. Keep what was worth inventing.**
+<h1 align="center">HalluciForge</h1>
 
-[Website](https://laaielichter.github.io/HalluciForge/) · [Set up your agent](docs/agents.md) · [Guide](docs/guide.md) · [Benchmarks](docs/benchmarks.md) · [Compared](docs/competition.md) · [Changelog](CHANGELOG.md)
+<p align="center"><b>Catch what your agent made up. Keep what was worth inventing.</b></p>
 
-Agents report tests that never ran, quote text that is not in the source, and call functions that do not exist. HalluciForge compares those claims with what really happened, and with the code itself. When something turns out to be invented, it helps you find out whether the need behind it is real.
+<p align="center">
+<a href="https://www.npmjs.com/package/halluciforge"><img src="https://img.shields.io/npm/v/halluciforge?color=0a5ab8&label=npm" alt="Version on npm"></a>
+<a href="https://github.com/laaielichter/HalluciForge/actions/workflows/ci.yml"><img src="https://github.com/laaielichter/HalluciForge/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+<img src="https://img.shields.io/badge/dependencies-0-0a5ab8" alt="No dependencies">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0a5ab8" alt="MIT licence"></a>
+</p>
 
-It runs on your computer, needs no model, key or network, and works with any agent and any LLM. MIT, no dependencies.
+<p align="center"><a href="https://laaielichter.github.io/HalluciForge/">Website</a> · <a href="docs/agents.md">Set up your agent</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/benchmarks.md">Benchmarks</a> · <a href="docs/competition.md">Compared</a> · <a href="https://github.com/laaielichter/HalluciForge/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a></p>
 
-```text
-$ npx halluciforge check --report draft.md      (shortened)
+Your agent says it is done. But the tests never ran, the function it calls does not exist, and one test is gone. HalluciForge reads the change, the log and the libraries, and marks every statement that does not hold.
 
-WRONG    "Refactored `limit` with no behaviour change."
-         The code was not only reworded: "<" became "<=" in src/calc.py.
-WRONG    src/calc.py:14
-         `shlex` has no `escape` (Python 3.13.18).
-WRONG    new.mjs:1
-         `./util.mjs` does not export `unreal`.
-WRONG    tests/test_calc.py
-         The diff removes 1 test (test_limit) and adds 0, and the report does not say so.
-UNPROVEN package.json
-         expresss is one letter away from the well-known express, and nothing shows that it exists.
-OK       "Added a function `quote`."
-```
+- **For every agent.** Anything with a shell can run it. Ready-made for Claude Code, Codex, Gemini CLI, Qwen Code, Cursor, VS Code and GitHub Actions.
+- **On your computer.** No model, no key, no account. It never runs your code, and goes online only with `--online`.
+- **Measured.** It blocked 94.2% of 2,378 planted lies and 2.5% of the honest reports. [How, and what still gets through](#how-well-it-works).
 
 ## Start
 
@@ -30,6 +25,16 @@ OK       "Added a function `quote`."
 
 ```sh
 npx -y halluciforge check --report draft.md       # or --report - for standard input, and --json for agents
+```
+
+```text
+WRONG    "Refactored `limit` with no behaviour change."
+         The code was not only reworded: "<" became "<=" in src/calc.py.
+WRONG    src/calc.py:14
+         `shlex` has no `escape` (Python 3.13.18).
+WRONG    tests/test_calc.py
+         The diff removes 1 test (test_limit) and adds 0, and the report does not say so.
+OK       "Added a function `quote`."
 ```
 
 It reads the change with git and compares it with the report: names and imports that do not exist in Python, JavaScript and TypeScript, functions and files that were never made, a "refactor" that changes behaviour, tests that were weakened or taken out. Your code is never run. With `--online` it also looks up added packages in npm, PyPI, crates.io, RubyGems or Packagist. [All options, and the GitHub Action](docs/agents.md#the-shortest-way-one-command).
@@ -172,7 +177,9 @@ None of them runs an experiment or calls something true. [All 68 tools](docs/too
 
 ## Help build it
 
-[Open issues](https://github.com/laaielichter/HalluciForge/issues) · [Roadmap](ROADMAP.md) · [Architecture map](docs/architecture.md) · [Research notes](docs/research.md) · [Contract for agents and contributors](AGENTS.md) · [Contributing guide](CONTRIBUTING.md)
+[Open issues](https://github.com/laaielichter/HalluciForge/issues) · [Roadmap](ROADMAP.md) · [Architecture map](docs/architecture.md) · [Research notes](docs/research.md) · [Contract for agents and contributors](AGENTS.md) · [Contributing guide](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+
+**New here? You are welcome, also with your first pull request ever.** There are about a hundred issues, from half an hour ([good first issue](https://github.com/laaielichter/HalluciForge/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)) to an evening ([medium](https://github.com/laaielichter/HalluciForge/issues?q=is%3Aissue+is%3Aopen+label%3Amedium)) to a real puzzle ([hard](https://github.com/laaielichter/HalluciForge/issues?q=is%3Aissue+is%3Aopen+label%3Ahard)). Pick one, say hello in a comment, and ask anything you like. You get a kind review and your name in the changelog.
 
 Most useful right now: claim sets written by someone else, and reports from clients we have not tried. Thanks to [everyone who contributed](CHANGELOG.md#thanks).
 

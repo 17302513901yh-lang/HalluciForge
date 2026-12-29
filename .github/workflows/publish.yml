@@ -1,16 +1,37 @@
-# Publishes the version in package.json to npm and to the MCP Registry. Only starts by hand, on main.
+# Publishes the version in package.json to npm, as a GitHub release and to the MCP Registry. Starts by itself when a
+# new version reaches main, and by hand to finish a run that stopped halfway. A version with a release is left alone.
 # npm must know this workflow as a trusted publisher: npmjs.com/package/halluciforge/access.
 name: Publish to npm
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [package.json]
 permissions:
   contents: read
 concurrency:
   group: publish
   cancel-in-progress: false
 jobs:
-  publish:
+  look:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          tag="v$(node -p 'require("./package.json").version')"
+          # Only "not found" means new; when GitHub does not answer, this stops.
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if [ "$BY_HAND" = "true" ] || ! grep -qxF "$tag" <<< "$tags"; then echo "new=true" >> "$GITHUB_OUTPUT"; else echo "$tag was released before"; fi
+  publish:
+    needs: look
+    if: needs.look.outputs.new == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
