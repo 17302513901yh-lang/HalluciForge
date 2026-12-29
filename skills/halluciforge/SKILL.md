@@ -5,9 +5,19 @@ description: Check claims before you make them and turn inventions into useful i
 
 # HalluciForge
 
-The tools compare your words with material you supply. They run locally, cost nothing and need no key. They do not know whether something is true; they show what your material does and does not support.
+The tools compare your words with material you supply. They run locally, cost nothing and need no key. Only `check --online` uses the network, to look up the names of added packages. They do not know whether something is true; they show what your material does and does not support.
 
 ## Before you say that work is done
+
+In a git folder with a shell, start with one command. It needs no MCP server:
+
+```sh
+npx -y halluciforge check --report draft.md --json
+```
+
+`--report -` reads your draft from standard input. It finds names and imports that do not exist, statements that the change does not show, and tests that were weakened. Repair every `error`. For a `warning`, repair it or name it in your message. Add `--online` when you added a package and may use the network, and `--base main` when you already committed.
+
+The steps you took are not in git. For those, or when there is no git folder:
 
 Call `hf_audit_report` with your draft message and the steps you took, oldest first.
 

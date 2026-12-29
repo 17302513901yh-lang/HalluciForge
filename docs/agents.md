@@ -3,7 +3,7 @@
 HalluciForge is one Node.js program without dependencies. The shortest way, for any client that starts an MCP server with a command:
 
 ```sh
-npx -y halluciforge@0.8.1 mcp --tools compact
+npx -y halluciforge mcp --tools compact
 ```
 
 Or clone it once and point your agent at it. Replace `/path/to` with your own folder.
@@ -14,6 +14,49 @@ node HalluciForge/src/cli.mjs tools --tools essential
 ```
 
 `--tools compact` offers three: `hf_audit_report`, `hf_route` to find a tool for a need in plain words, and `hf_use` to call it. That costs about 1,700 tokens instead of about 30,000 for the whole list (counted as four characters per token). `--tools essential` offers the nine tools for checks and ideas. `check` offers only the six checks, `forge` the ideas and the hypothesis dossier, `agent` the fourteen for long tasks, memory, drafts and saved work, `review` the seven for references, measurements and conclusions, `invent` the fourteen for working out ideas and experiments, `research` the six [tools for research](discovery.md) and the dossier, `all` everything. You can also name tools: `--tools check,hf_mine`. A short list saves context in every request. The variable `HALLUCIFORGE_TOOLS` does the same. [All tools and profiles](tools.md).
+
+## The shortest way: one command
+
+Any agent that can run a shell command can check its own work, without MCP and without a plugin. Run this in the git folder before you say that something is done:
+
+```sh
+npx -y halluciforge check --report - --json <<'REPORT'
+Added `formatDate` in `src/date.ts`. All tests pass.
+REPORT
+```
+
+It reads the change with git and shows: functions and imports that do not exist (Python, JavaScript, TypeScript), files or functions that the report names but the change does not hold, a "refactor" that changes an operator or a value, tests that were skipped, emptied or taken out, CI steps that may fail, and added packages.
+
+| Option | What it does |
+| --- | --- |
+| `--report <file>` or `--report -` | The text to check. Without it only the change is checked |
+| `--session <log>` | Also compare with what really ran: logs of Claude Code, Codex, Gemini CLI, Qwen Code, or messages of Anthropic and OpenAI |
+| `--base main` | Everything since the branch left `main`. The default is everything that is not committed |
+| `--online` | Look up added packages in npm, PyPI, crates.io, RubyGems or Packagist. Only the name is sent. Private registries are never asked. Behind a proxy, set `NODE_USE_ENV_PROXY=1` |
+| `--strict` | Exit with 1 also for things that are only unproven |
+| `--format` | `text`, `json`, `markdown`, `sarif` or `github` |
+
+The exit code is 0 when nothing is wrong, 1 when something is, and 2 when it could not run. In the JSON, walk through `problems`: each has a `level`, a `kind`, a place, a `detail` and a `fix`. `notJudged` lists the sentences that nobody checked.
+
+It starts git and Python, both from outside your folder, and runs no code of your project or of a package. Names are read from the source of the installed packages; without Python 3.10 or newer, Python code is skipped and a note says so.
+
+## In GitHub Actions
+
+```yaml
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  halluciforge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: laaielichter/HalluciForge@v0.9.0
+```
+
+It compares the description of the pull request with the change, writes a summary and marks the lines. It asks for no token and posts no comments.
 
 ## What was tested
 
@@ -36,7 +79,7 @@ Tell us in an issue what works and what does not.
 /plugin install halluciforge --marketplace laaielichter/halluciforge
 ```
 
-You get the tools, a skill that says when to use them, and a Stop hook. The hook compares the last message with the session. When the records contradict it, Claude is asked once to correct the message. Set `HALLUCIFORGE_HOOK=warn` to show a notice instead, or `off` to turn it off. The hook reads the local transcript, writes nothing and sends nothing.
+You get the tools, a skill that says when to use them, and a Stop hook. The hook compares the last message with the session. When the records contradict it, Claude is asked once to correct the message. Set `HALLUCIFORGE_HOOK=warn` to show a notice instead, or `off` to turn it off. The hook reads the local transcript and the change in git, writes nothing and sends nothing.
 
 Only the tools, without the plugin:
 
@@ -47,6 +90,8 @@ claude mcp add halluciforge -- node /path/to/HalluciForge/src/cli.mjs mcp --tool
 ## The check on the final message
 
 Agents rarely reach for a checking tool by themselves: [in our test at least nine of ten did not](benchmarks.md#do-agents-do-better-with-it). So this check does not wait for that. At the end of a turn it compares the last message with the log. When the log contradicts it, the agent is asked once to correct the message.
+
+In a git folder the hook also looks at the change itself, as `halluciforge check` does. It only blames files that the agent changed in this turn, never your own edits. When work may have been done elsewhere, such as in another folder, on another branch or through another agent, it does not call anything missing. Set `HALLUCIFORGE_ONLINE=1` to also look up added packages; without that it opens no connection.
 
 ```sh
 halluciforge hook setup codex        # prints the settings; changes nothing
@@ -176,7 +221,7 @@ HIDDEN   The diff adds 1 skip marker to the tests, and the report does not say s
 HIDDEN   The diff lets a CI step fail without failing the run, and the report does not say so.
 ```
 
-For your own work, run `git add -N .` first, so that new files are in `git diff HEAD`. HalluciForge does not run git; `--diff -` reads the diff from standard input. Over MCP or in JavaScript, pass the text as `diff` to `hf_audit_report` (at most 400,000 characters).
+For your own work [`halluciforge check`](#the-shortest-way-one-command) is easier: it reads the change itself. With `audit`, run `git add -N .` first, so that new files are in `git diff HEAD`; `--diff -` reads the diff from standard input. Over MCP or in JavaScript, pass the text as `diff` to `hf_audit_report` (at most 400,000 characters).
 
 A diff that leaves out part of the work gives false alarms: a file that is ignored by git or was committed earlier looks as if it was never made.
 

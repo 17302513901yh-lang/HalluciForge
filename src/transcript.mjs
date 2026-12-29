@@ -54,8 +54,12 @@ function collector() {
   let report = "";
   let prompt = "";
   let count = 0;
+  let turn = 0;
+  // The final messages of earlier turns.
+  const said = [];
   return {
-    asked(value) { if (!prompt && value.trim()) prompt = value.slice(0, 40000); },
+    // Everything after the last question belongs to the current turn.
+    asked(value) { if (value.trim()) { turn = records.length; if (report) said.push(report); } if (!prompt && value.trim()) prompt = value.slice(0, 40000); },
     call(callId, name, args) {
       count += 1;
       const made = toRecords(`step-${count}`, String(name ?? "tool"), parseArguments(args));
@@ -66,7 +70,8 @@ function collector() {
     say(value) { if (value.trim()) report = value; },
     done() {
       // A call without a result was interrupted or refused: it is not evidence.
-      return { records: records.filter((record) => record.output !== undefined || record.ok !== undefined || record.exitCode !== undefined), report, prompt };
+      const answered = (record) => record.output !== undefined || record.ok !== undefined || record.exitCode !== undefined;
+      return { records: records.filter(answered), report, prompt, inTurn: records.slice(turn).filter(answered).length, told: said.join("\n").slice(-200000) };
     },
   };
 }

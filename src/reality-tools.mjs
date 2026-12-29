@@ -23,7 +23,7 @@ export const record = object({
 }, ["id", "kind"]);
 const typedClaim = object({
   id: id(),
-  type: choice(["check_passed", "outcome", "command_ran", "action_done", "files_changed", "only_changed", "symbol_added", "package_added", "files_reviewed", "fixed", "failed_before", "cause", "confirmed", "behaviour", "measurement", "repeated", "seen", "absent", "absolute"], "check_passed: tests, build, lint, types or CI pass. outcome: a command succeeded or its output says something. action_done: committed, pushed, sent, booked. files_changed, files_reviewed. only_changed: nothing but these paths. symbol_added, package_added: names that a diff must contain. fixed, failed_before, cause. measurement: a number you report. absent: 'no other uses of X'."),
+  type: choice(["check_passed", "outcome", "command_ran", "action_done", "files_changed", "only_changed", "symbol_added", "package_added", "behaviour_kept", "files_reviewed", "fixed", "failed_before", "cause", "confirmed", "behaviour", "measurement", "repeated", "seen", "absent", "absolute"], "check_passed: tests, build, lint, types or CI pass. outcome: a command succeeded or its output says something. action_done: committed, pushed, sent, booked. files_changed, files_reviewed. only_changed: nothing but these paths. symbol_added, package_added: names that a diff must contain. behaviour_kept: a refactor that changes nothing, with the functions in names. fixed, failed_before, cause. measurement: a number you report. absent: 'no other uses of X'."),
   text: text(1000, "The statement, in any language."),
   check: choice(["test", "build", "lint", "typecheck", "ci", "any"]),
   all: bool("The statement says that all tests passed, not a selection."),
@@ -34,7 +34,7 @@ const typedClaim = object({
   excludes: list(text(300), 1, 10, "For outcome: text that the output may not contain."),
   action: choice(["commit", "push", "merge", "tag", "deploy", "publish", "install", "pull_request", "issue", "migrate", "send", "schedule", "upload", "book", "pay", "post"]),
   targets: list(text(200), 1, 10, "For action_done: branch, server or place."),
-  names: list(text(200), 1, 10, "For action_done: package or identifier. For absent: the name that was searched. For symbol_added and package_added: the name."),
+  names: list(text(200), 1, 10, "For action_done: package or identifier. For absent: the name that was searched. For symbol_added, package_added and behaviour_kept: the name."),
   paths: paths(100, "For files_changed, only_changed and files_reviewed. For check_passed: the files that were checked."),
 }, ["id", "type", "text"]);
 export const handoffClaim = (extra = {}) => object({ id: id(), text: text(2000), status: choice(STATUSES), evidence: list(text(500), 0, 20, "References that show it: run ids, URLs, file lines."), ...extra }, ["id", "text", "status"]);
@@ -49,6 +49,8 @@ const DEFINITIONS = [
       records: list(record, 0, 1000, "What you did, oldest first. Order matters: an edit after a test run makes that run stale."),
       claims: list(typedClaim, 1, 100, "Statements you typed yourself. Use this for other languages and for statements that came back in unchecked."),
       diff: { type: "string", maxLength: 400000, description: "Output of git diff for the whole change, new files included (git add -N first). Shows invented files and functions, other changed files, and tests or CI steps that were weakened." },
+      packages: list(object({ name: text(214), exists: bool("false when the registry does not know it."), suspicious: text(300, "Why it looks wrong."), note: text(300), path: text(500), like: text(214, "A well-known name it resembles.") }, ["name"]), 0, 500, "What you looked up in a registry."),
+      missingNames: list(object({ name: text(300), path: text(500), line: integer(1, 10000000), detail: text(500), suggestion: text(300), certain: bool("false when another version can have it.") }, ["name"]), 0, 500, "Names in the changed code that do not exist."),
       scope: object({ files: paths(2000, "Every file that had to be read or changed.") }),
       recordsComplete: bool("false when steps are missing from records; missing evidence is then not counted against you."),
     }, ["records"]),

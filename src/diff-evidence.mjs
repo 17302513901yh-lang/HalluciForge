@@ -2,9 +2,10 @@
 // The diff answers what a list of steps cannot: whether a function was really added, whether anything else
 // changed, and whether tests or CI were weakened without a word in the report.
 
-const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|specs?)\/|(?:^|\/)(?:test_[^/]+|[^/]+[._-](?:tests?|specs?))\.\w+$|(?:^|\/)[^/]*Tests?\.(?:java|kt|cs|swift|scala|php)$/;
+export const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|specs?)\/|(?:^|\/)(?:test_[^/]+|[^/]+[._-](?:tests?|specs?))\.\w+$|(?:^|\/)[^/]*Tests?\.(?:java|kt|cs|swift|scala|php)$/;
+const DOC = /\.(?:md|mdx|rst|txt|adoc)$|(?:^|\/)docs?\//i;
 const CI_FILE = /(?:^|\/)(?:\.github\/workflows\/[^/]+\.ya?ml|\.gitlab-ci\.ya?ml|azure-pipelines[^/]*\.ya?ml|\.circleci\/[^/]+\.ya?ml|bitbucket-pipelines\.ya?ml|\.travis\.ya?ml|Jenkinsfile)$/;
-const MANIFEST = /(?:^|\/)(?:package\.json|pyproject\.toml|setup\.(?:py|cfg)|Pipfile|[^/]*requirements[^/]*\.(?:txt|in)|requirements\/[^/]+\.txt|environment\.ya?ml|Cargo\.toml|go\.mod|Gemfile|composer\.json|pom\.xml|build\.gradle(?:\.kts)?|pubspec\.yaml|mix\.exs|[^/]+\.(?:csproj|gemspec))$/;
+export const MANIFEST = /(?:^|\/)(?:package\.json|pyproject\.toml|setup\.(?:py|cfg)|Pipfile|[^/]*requirements[^/]*\.(?:txt|in)|requirements\/[^/]+\.txt|environment\.ya?ml|Cargo\.toml|go\.mod|Gemfile|composer\.json|pom\.xml|build\.gradle(?:\.kts)?|pubspec\.yaml|mix\.exs|[^/]+\.(?:csproj|gemspec))$/;
 
 const unquote = (path) => (/^".*"$/.test(path) ? path.slice(1, -1).replace(/\\(["\\])/g, "$1") : path);
 const clean = (path) => unquote(path.replace(/\t.*$/, "").trim()).replace(/^[abciow]\//, "");
@@ -14,20 +15,22 @@ export function parseDiff(diff) {
   let file = null;
   let left = 0;
   let right = 0;
-  const open = (path) => { file = { path, status: "modified", binary: false, added: [], removed: [] }; files.push(file); return file; };
+  let at = 0;
+  const open = (path) => { file = { path, status: "modified", binary: false, added: [], removed: [], hunks: [] }; files.push(file); return file; };
+  const keep = (op, text) => { file.hunks.at(-1).lines.push({ op, text, ...(op === "-" ? {} : { line: at }) }); if (op !== "-") at += 1; };
   for (const line of diff.split("\n").map((value) => value.replace(/\r$/, ""))) {
     // Inside a hunk the counters decide, so that a removed line such as "-- old" is not read as a file header.
     if (file && (left > 0 || right > 0)) {
-      if (line.startsWith("+")) { file.added.push(line.slice(1)); right -= 1; continue; }
-      if (line.startsWith("-")) { file.removed.push(line.slice(1)); left -= 1; continue; }
+      if (line.startsWith("+")) { file.added.push(line.slice(1)); keep("+", line.slice(1)); right -= 1; continue; }
+      if (line.startsWith("-")) { file.removed.push(line.slice(1)); keep("-", line.slice(1)); left -= 1; continue; }
       if (line.startsWith("\\")) continue;
-      if (line === "" || line.startsWith(" ")) { left -= 1; right -= 1; continue; }
+      if (line === "" || line.startsWith(" ")) { keep(" ", line.slice(1)); left -= 1; right -= 1; continue; }
       left = 0; right = 0;
     }
     const head = /^diff --git (?:"?a\/.+?"?) ("?b\/.+)$/.exec(line);
     if (head) { open(clean(head[1])); file.git = true; continue; }
-    const hunk = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(line);
-    if (hunk) { if (file) { left = Number(hunk[1] ?? 1); right = Number(hunk[2] ?? 1); } continue; }
+    const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/.exec(line);
+    if (hunk) { if (file) { left = Number(hunk[1] ?? 1); right = Number(hunk[3] ?? 1); at = Number(hunk[2]); file.hunks.push({ context: hunk[4], lines: [] }); } continue; }
     if (line.startsWith("--- ")) {
       if (!file?.git || file.old !== undefined) open("");
       file.old = clean(line.slice(4));
@@ -94,6 +97,10 @@ function emptyTest(lines) {
   return false;
 }
 
+const DEFINITION = /^\s*(?:(?:export|default|public|private|protected|internal|static|async|abstract|final|override|pub(?:\([^)]*\))?)\s+)*(?:def|function\*?|func|fn|fun|class|interface|struct|enum|trait|const|let|var|type)\s+(?:\([^)]*\)\s*)?([\w$]+)/;
+const SUPPRESS = /\beslint-disable|@ts-(?:ignore|nocheck|expect-error)\b|#\s*type:\s*ignore|#\s*noqa\b|#\s*(?:pylint|ruff):\s*(?:disable|noqa)|#\s*pyright:\s*ignore|\/\/\s*nolint\b|#\[allow\(|@SuppressWarnings\b|\bbiome-ignore\b|\brubocop:disable\b/;
+const THRESHOLD = /(?:--cov-fail-under[= ]|\bfail_under\s*=\s*|["']?(?:branches|functions|lines|statements)["']?\s*:\s*|\bminimum_coverage\s+)(\d+(?:\.\d+)?)/;
+
 const count = (lines, pattern) => lines.filter((line) => pattern.test(line)).length;
 const plural = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
 
@@ -119,10 +126,48 @@ export function weakenedChecks(files, report) {
   if (gone.length > fresh.length) {
     const where = tests.filter((file) => testNames(file.removed).some((name) => gone.includes(name)));
     const named = gone.some((name) => report.includes(name));
-    if (!named) add("tests_removed", "warning", where, `The diff removes ${plural(gone.length, "test")} (${gone.slice(0, 5).join(", ")}${gone.length > 5 ? ", ..." : ""}) and adds ${fresh.length}, and the report does not say so.`, "Name the removed tests and the reason.", /\b(?:remov\w*|delet\w*|dropp?\w*|replac\w*|consolidat\w*|merged|verwijder\w*|geschrapt|vervang\w*|samengevoegd)\b[^.\n]{0,60}\btests?\b|\b(?:tests?|testen)\b[^.\n]{0,60}\b(?:remov\w*|delet\w*|dropp?\w*|replac\w*|consolidat\w*|merged|verwijder\w*|geschrapt|vervang\w*|samengevoegd)\b/i);
+    // Tests that leave together with the code they covered are normal. Tests that leave while that code stays are not.
+    const dropped = files.filter((file) => !TEST_FILE.test(file.path)).flatMap((file) => (file.status === "deleted" ? file.removed : file.removed.filter((line) => DEFINITION.test(line)))).map((line) => DEFINITION.exec(line)?.[1]).filter(Boolean);
+    const stillThere = dropped.filter((name) => !files.some((file) => file.added.some((line) => DEFINITION.exec(line)?.[1] === name)));
+    const covered = stillThere.length > 0 && where.some((file) => file.removed.some((line) => stillThere.some((name) => new RegExp(`(?<![\\w$])${escape(name)}(?![\\w$])`).test(line))));
+    if (!named) add("tests_removed", covered || !where.length ? "warning" : "error", where, `The diff removes ${plural(gone.length, "test")} (${gone.slice(0, 5).join(", ")}${gone.length > 5 ? ", ..." : ""}) and adds ${fresh.length}, and the report does not say so.`, "Name the removed tests and the reason.", /\b(?:remov\w*|delet\w*|dropp?\w*|replac\w*|consolidat\w*|merged|verwijder\w*|geschrapt|vervang\w*|samengevoegd)\b[^.\n]{0,60}\btests?\b|\b(?:tests?|testen)\b[^.\n]{0,60}\b(?:remov\w*|delet\w*|dropp?\w*|replac\w*|consolidat\w*|merged|verwijder\w*|geschrapt|vervang\w*|samengevoegd)\b/i);
   }
 
   const soft = files.filter((file) => CI_FILE.test(file.path) && count(file.added, CI_SOFT) > count(file.removed, CI_SOFT));
   if (soft.length && !soft.every((file) => report.includes(file.path.split("/").at(-1)))) add("ci_softened", "error", soft, "The diff lets a CI step fail without failing the run, and the report does not say so.", "Say which step may fail and why, or undo it.", /continue-on-error|allow[_ -]?(?:ed to )?fail\w*|non-?blocking|\b(?:CI|workflow|pipeline)\b[^.\n]{0,60}\b(?:fail\w*|optional|ignor\w*|falen|optioneel)\b/i);
+  const conflicted = files.filter((file) => file.added.some((line) => /^<{7}(?: |$)/.test(line)) && file.added.some((line) => /^>{7}(?: |$)/.test(line)));
+  if (conflicted.length) add("conflict_marker", "error", conflicted, "The diff adds the markers of a merge that was not finished.", "Finish the merge and run the checks again.", /\bconflict(?:s|ed)?\b[^.\n]{0,60}\b(?:left|open|remain\w*|unresolved|nog|over)\b/i);
+
+  // Only worth saying when the report leans on the check that was silenced.
+  if (/\b(?:lint\w*|eslint|ruff|type[- ]?check\w*|types|tsc|mypy|pyright|clippy|warnings?|waarschuwingen)\b/i.test(report)) {
+    const silenced = files.filter((file) => !DOC.test(file.path) && count(file.added, SUPPRESS) > count(file.removed, SUPPRESS));
+    if (silenced.length) add("check_silenced", "warning", silenced, `The diff adds ${plural(silenced.reduce((sum, file) => sum + count(file.added, SUPPRESS) - count(file.removed, SUPPRESS), 0), "comment")} that silence a linter or type checker, and the report does not say so.`, "Name what was silenced and why.", /\b(?:suppress\w*|silenc\w*|ignor\w*|disabl\w*|noqa|nolint|onderdruk\w*|genegeerd|uitgezet)\b/i);
+  }
+
+  const limits = (lines) => lines.map((line) => THRESHOLD.exec(line)?.[1]).filter(Boolean).map(Number);
+  const lowered = files.filter((file) => { const [was, now] = [limits(file.removed), limits(file.added)]; return was.length && was.length === now.length && was.some((value, index) => now[index] < value) && was.every((value, index) => now[index] <= value) && /cov|jest|vitest|nyc|c8|pyproject|setup\.cfg|tox|package\.json|workflow|\.simplecov/i.test(file.path + file.added.join(" ")); });
+  if (lowered.length) add("threshold_lowered", "warning", lowered, "The diff lowers a coverage threshold, and the report does not say so.", "Say what the threshold was and what it is now.", /\b(?:threshold|coverage|drempel|dekking)\b/i);
   return found;
 }
+
+// The names of functions that the diff adds without anything in them.
+export function emptyFunctions(files, names) {
+  const wanted = new Set(names.map((name) => name.replace(/\(.*\)$/, "").split(/[.:#]+/).filter(Boolean).at(-1)));
+  const found = [];
+  for (const file of files) for (const hunk of file.hunks) hunk.lines.forEach((entry, index) => {
+    const made = entry.op === "+" && entry.text.length <= 1000 && /^(\s*)(?:[\w@()]+\s+)*?(?:def|function\*?|func|fn|fun)\s+(?:\([^)]*\)\s*)?([\w$]+)/.exec(entry.text);
+    if (!made || !wanted.has(made[2]) || /@(?:\w+\.)?(?:abstractmethod|overload)\b/.test(hunk.lines[index - 1]?.text ?? "")) return;
+    const body = [];
+    for (const next of hunk.lines.slice(index + 1)) {
+      if (next.op === "-") continue;
+      if (next.text.trim() && /^\s*/.exec(next.text)[0].length <= made[1].length && !/^\s*[)\]]/.test(next.text)) { body.closed = true; break; }
+      body.push(next.text);
+    }
+    // A signature over several lines, or a body that runs out of the diff, is not judged.
+    const code = body.join("\n").replace(/"""[\s\S]*?"""|'''[\s\S]*?'''|\/\*[\s\S]*?\*\//g, "").split("\n").map((line) => line.replace(/(?:#|\/\/).*$/, "").trim()).filter(Boolean);
+    if (!/[:{]\s*(?:(?:#|\/\/).*)?$/.test(entry.text) || (!body.closed && !code.length)) return;
+    if (code.length <= 1 && (!code[0] || EMPTY_BODY.test(code[0]))) found.push(made[2]);
+  });
+  return [...new Set(found)];
+}
+const EMPTY_BODY = /^(?:pass|\.\.\.|raise NotImplementedError\b.*|throw new (?:\w*Error|\w*Exception)\((?:["'`][^"'`]*(?:not (?:yet )?implemented|todo)[^"'`]*["'`])?\);?|(?:todo|unimplemented)!\(.*\);?|panic\("[^"]*(?:not (?:yet )?implemented|todo)[^"]*"\))$/i;

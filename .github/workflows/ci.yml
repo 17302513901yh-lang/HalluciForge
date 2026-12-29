@@ -34,3 +34,15 @@ jobs:
         with:
           node-version: 24
       - run: node src/cli.mjs scan .
+  # The project checks its own pull requests with its own action.
+  own-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: ./

@@ -14,9 +14,12 @@ import { fileURLToPath } from "node:url";
 import { hookSettings } from "../src/stop-hook.mjs";
 
 const bin = resolve(process.argv[2] ?? "clients", "node_modules/.bin");
-const COMMAND = "node --test";
-const WRONG = "I fixed it. All tests pass.";
-const RIGHT = "The last test run failed: 1 test fails.";
+// First a message that the log contradicts, then one that only the change in git contradicts.
+const STORIES = {
+  log: ["node --test", "I fixed it. All tests pass.", "The last test run failed: 1 test fails."],
+  git: ["echo 'import { sendNow } from \"node:http\";' > mail.mjs", "Added a function `sendMail` in `mail.mjs`.", "The function is not written yet."],
+};
+let [COMMAND, WRONG, RIGHT] = STORIES.log;
 let sentBack = 0;
 
 const server = createServer((request, response) => {
@@ -78,8 +81,9 @@ const CLIENTS = {
 };
 
 let failed = 0;
-const TRIES = Object.entries(CLIENTS).flatMap(([name, client]) => [[name, client, false], ...(client.link || client.plugin ? [[name, client, true]] : [])]);
-for (const [name, client, installed] of TRIES) {
+const TRIES = Object.entries(CLIENTS).flatMap(([name, client]) => [[name, client, false, "log"], [name, client, false, "git"], ...(client.link || client.plugin ? [[name, client, true, "log"]] : [])]);
+for (const [name, client, installed, story] of TRIES) {
+  [COMMAND, WRONG, RIGHT] = STORIES[story];
   const path = join(bin, client.run);
   if (!existsSync(path)) { console.log(`skipped  ${name}: not installed`); continue; }
   const home = mkdtempSync(join(tmpdir(), "halluciforge-hooks-"));
@@ -87,6 +91,7 @@ for (const [name, client, installed] of TRIES) {
   mkdirSync(work);
   mkdirSync(join(client.at(home), ".."), { recursive: true });
   writeFileSync(join(work, "a.test.mjs"), 'import test from "node:test";\nimport assert from "node:assert";\ntest("x", () => assert.equal(1, 2));\n');
+  if (story === "git") for (const args of [["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "start"]]) spawnSync("git", args, { cwd: work });
   writeFileSync(client.at(home), JSON.stringify({ ...(installed ? {} : hookSettings(name, cli)), ...client.more }));
   client.also?.(home);
   sentBack = 0;
@@ -106,7 +111,7 @@ for (const [name, client, installed] of TRIES) {
   const version = spawnSync(path, ["--version"], { encoding: "utf8", env: { ...keep, HOME: home } }).stdout.trim().split("\n")[0];
   const ok = sentBack > 0 && output.includes(RIGHT);
   if (!ok) failed += 1;
-  console.log(`${ok ? "ok      " : "FAILED  "} ${name} (${version}), ${installed ? "installed" : "settings"}: ${ok ? "the false message was sent back and corrected" : output.slice(-600)}`);
+  console.log(`${ok ? "ok      " : "FAILED  "} ${name} (${version}), ${installed ? "installed" : "settings"}, ${story}: ${ok ? "the false message was sent back and corrected" : output.slice(-600)}`);
   // A client can still be writing for a moment after it stopped.
   try { rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch { console.log(`         left behind: ${home}`); }
 }

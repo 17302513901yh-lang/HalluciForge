@@ -90,7 +90,9 @@ test("skipped, emptied and removed tests are listed unless the report says so", 
 
   const gone = fileDiff("pkg/store_test.go", { removed: ["func TestClose(t *testing.T) {", "func TestOpen(t *testing.T) {"] });
   assert.deepEqual(kinds(audit("Store cleaned up.", gone)), ["tests_removed"]);
-  assert.equal(audit("Store cleaned up.", gone).status, "evidence_missing");
+  assert.equal(audit("Store cleaned up.", gone).status, "correct_before_sending");
+  const together = diffOf(gone, fileDiff("pkg/store.go", { removed: ["func Close() error {"] }), fileDiff("pkg/close_test.go", { removed: ["func TestCloseTwice(t *testing.T) {", "\tClose()"] }));
+  assert.equal(audit("Store cleaned up.", together).status, "evidence_missing");
   assert.deepEqual(kinds(audit("Removed two obsolete tests.", gone)), []);
   assert.deepEqual(kinds(audit("Store cleaned up.", fileDiff("tests/test_a.py", { added: ["def test_opens_twice():"], removed: ["def test_open():"] }))), []);
 });
