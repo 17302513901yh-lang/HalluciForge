@@ -165,7 +165,7 @@ None of them runs an experiment or calls something true. [All 68 tools](docs/too
 
 ## Help build it
 
-[Open issues](https://github.com/laaielichter/HalluciForge/issues) · [Roadmap](ROADMAP.md) · [Architecture map](docs/architecture.md) · [Research notes](docs/research.md) · [Contract for agents and contributors](AGENTS.md)
+[Open issues](https://github.com/laaielichter/HalluciForge/issues) · [Roadmap](ROADMAP.md) · [Architecture map](docs/architecture.md) · [Research notes](docs/research.md) · [Contract for agents and contributors](AGENTS.md) · [Contributing guide](CONTRIBUTING.md)
 
 Most useful right now: claim sets written by someone else, and reports from clients we have not tried. Thanks to [everyone who contributed](CHANGELOG.md#thanks).
 
