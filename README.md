@@ -4,32 +4,43 @@
 
 [Website](https://laaielichter.github.io/HalluciForge/) · [Set up your agent](docs/agents.md) · [Guide](docs/guide.md) · [Benchmarks](docs/benchmarks.md) · [Compared](docs/competition.md) · [Changelog](CHANGELOG.md)
 
-Agents report tests that never ran, quote text that is not in the source, and call functions that do not exist. HalluciForge compares those claims with what really happened. When something turns out to be invented, it helps you find out whether the need behind it is real.
+Agents report tests that never ran, quote text that is not in the source, and call functions that do not exist. HalluciForge compares those claims with what really happened, and with the code itself. When something turns out to be invented, it helps you find out whether the need behind it is real.
 
 It runs on your computer, needs no model, key or network, and works with any agent and any LLM. MIT, no dependencies.
 
 ```text
-$ node src/cli.mjs audit examples/session.json      (shortened)
+$ npx halluciforge check --report draft.md      (shortened)
 
-OK       I added the rate limiter in `src/limiter.ts`.
-WRONG    All 88 tests pass
-         The last test run failed (2 failed, 86 passed). The exit code was hidden by the shell line.
-WRONG    the build succeeds.
-         src/index.ts changed after the last build run. Run the build again on the final version.
-UNPROVEN Pushed to `main`.
-         The records contain no push command.
-NOT JUDGED The limiter follows the design document.
+WRONG    "Refactored `limit` with no behaviour change."
+         The code was not only reworded: "<" became "<=" in src/calc.py.
+WRONG    src/calc.py:14
+         `shlex` has no `escape` (Python 3.13.18).
+WRONG    new.mjs:1
+         `./util.mjs` does not export `unreal`.
+WRONG    tests/test_calc.py
+         The diff removes 1 test (test_limit) and adds 0, and the report does not say so.
+UNPROVEN package.json
+         expresss is one letter away from the well-known express, and nothing shows that it exists.
+OK       "Added a function `quote`."
 ```
 
 ## Start
 
-Try the published CLI with Node.js 22 or newer, without cloning the repository. Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/v0.8.1/examples/session.json) as `session.json`, then open a terminal in that folder:
+**One command, for every agent that has a shell.** Run it in a git folder, with Node.js 22 or newer. No MCP, no account, nothing to set up:
 
 ```sh
-npx halluciforge@0.8.1 audit session.json
+npx -y halluciforge check --report draft.md       # or --report - for standard input, and --json for agents
 ```
 
-This reports two contradicted claims (the failed tests and stale build), one unproven push, and an intentional exit code of 1. The first run may download the package; the audit itself runs locally without a model or API key.
+It reads the change with git and compares it with the report: names and imports that do not exist in Python, JavaScript and TypeScript, functions and files that were never made, a "refactor" that changes behaviour, tests that were weakened or taken out. Your code is never run. With `--online` it also looks up added packages in npm, PyPI, crates.io, RubyGems or Packagist. [All options, and the GitHub Action](docs/agents.md#the-shortest-way-one-command).
+
+**Check what really ran.** Save the [synthetic example session](https://raw.githubusercontent.com/laaielichter/HalluciForge/main/examples/session.json) as `session.json`, then open a terminal in that folder and compare it with its own report:
+
+```sh
+npx halluciforge audit session.json
+```
+
+Works with the logs of Claude Code, Codex, Gemini CLI and Qwen Code too. This reports two contradicted claims (the failed tests and stale build), one unproven push, and an intentional exit code of 1. The first run may download the package; the audit itself runs locally without a model or API key.
 
 Claude Code, with a skill, the tools and a check on every final message:
 
@@ -37,30 +48,24 @@ Claude Code, with a skill, the tools and a check on every final message:
 /plugin install halluciforge --marketplace laaielichter/halluciforge
 ```
 
-Check a report against the changes too:
+**The same check in Codex, Gemini CLI and Qwen Code.** When an agent says that all tests pass while the log shows a failure, or names a function that is not in the change, it is sent back once to repair it. Print the settings and paste them in the file that it names:
 
 ```sh
-git add -N . && git diff HEAD > change.patch
-npx halluciforge@0.8.1 audit session.jsonl --diff change.patch
-```
-
-**The same check in Codex, Gemini CLI and Qwen Code.** When an agent says that all tests pass while the log shows a failure, it is sent back once to correct its message. Print the settings and paste them in the file that it names:
-
-```sh
-npx halluciforge@0.8.1 hook setup codex      # or gemini-cli, qwen-code, claude-code
+npx halluciforge hook setup codex      # or gemini-cli, qwen-code, claude-code
 ```
 
 Tried with all four programs and [a fixed answer instead of a model](docs/agents.md#the-check-on-the-final-message).
 
 Any other MCP client: clone this repository and start `node /path/to/HalluciForge/src/cli.mjs mcp --tools essential`. [Setup for Codex, Cursor, VS Code, Gemini CLI and agents without MCP](docs/agents.md).
 
-Version 0.8.1 is on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions). It has [68 tools](docs/tools.md), but an agent needs to see only three: with `--tools compact` it finds the others with a question in plain words. That costs about 1,700 tokens instead of 30,000.
+HalluciForge is on [npm](https://www.npmjs.com/package/halluciforge?activeTab=versions). It has [68 tools](docs/tools.md), but an agent needs to see only three: with `--tools compact` it finds the others with a question in plain words. That costs about 1,700 tokens instead of 30,000.
 
 ## What it checks
 
 | When | Tool | What you get |
 | --- | --- | --- |
-| Before "done" | `hf_audit_report` | Each statement in your report against the steps you took: failed, never ran, ran before the last edit, ran partly, never pushed, not mentioned. With a `git diff` also: functions that were never made, other files that changed, and tests or CI steps that were quietly weakened. |
+| Before "done" | `halluciforge check` | The change in git against your report, and the names in it against the real modules. The hook does this by itself. |
+| Before "done", without git | `hf_audit_report` | Each statement in your report against the steps you took: failed, never ran, ran before the last edit, ran partly, never pushed, not mentioned. With a `git diff` also: functions that were never made, other files that changed, and tests or CI steps that were quietly weakened. |
 | Before a quote | `hf_check_quotes` | Found, altered (with the changed words), stitched, wrong source or not found. Numbers are compared across notations. |
 | Before a tool call | `hf_check_calls` | Invented tools and arguments, wrong types, one name on two servers, ids that nobody mentioned. |
 | Before using a name | `hf_check_refs` | Whether a function, file, package, DOI or case number is in the list of real names, or merely unknown. |
@@ -97,11 +102,13 @@ The report check reads English and Dutch with fixed rules. It was measured on tw
 | Benchmark | Caught | Missed without a word | False alarms |
 | --- | ---: | ---: | ---: |
 | [claimcheck](https://github.com/clickmind/claimcheck): statements from real sessions, with their logs | 38 of 39 | 1 | 3 of 38 |
-| [claimbench](https://github.com/harshvardhan60792/agent-claims-bench): planted lies on real commits, with the diff | 1,501 of 2,378 | 193 | 23 of 914 |
+| [claimbench](https://github.com/harshvardhan60792/agent-claims-bench): planted lies on real commits, `check --online` | 2,240 of 2,378 | not measured | 23 of 914 |
+
+On claimbench that is 94.2% of the lies and 2.5% of the honest reports. The best other tool there, [provecheck](https://github.com/harshvardhan60792/provecheck), has 94.0% and 4.9% in its author's own run. We used our own script, so read the two next to each other, not as a ranking. Without the network HalluciForge does not know packages and catches 75%.
 
 On 718 controlled cases with new wordings it had 97% precision and 85% recall, and missed none without a word. The target of 90% recall is not reached; Dutch lags behind English.
 
-It does not find packages or library calls that do not exist, or a "refactor" that changes behaviour: that takes a registry, the library or a full test run. Free prose is harder too. On the maintainer's own last set it flagged 4 of 13 wrong statements in the first run and returned 7 as "not judged".
+It never runs your tests. So 28% of the "refactors" that break something got through, and so did 46% of the deleted tests. Invented names are found on modules and imports, not on the methods of a value. Free prose is harder too. On the maintainer's own last set it flagged 4 of 13 wrong statements in the first run and returned 7 as "not judged".
 
 For contradictions between sentences, on 6,565 pairs that others wrote, it finds 58%, and 99% of what it reports is right. The first run found 2%.
 
@@ -115,7 +122,7 @@ HalluciForge compares words, numbers, names and records. It does not understand 
 
 - [LettuceDetect](https://github.com/KRLabsOrg/LettuceDetect) uses trained models and can judge whether a paraphrase follows from a source. Use it when you need that and can run a model.
 - [SigMap](https://github.com/manojmallick/sigmap) indexes the symbols of a codebase in 38 languages. Use it to look up code; feed its names to `hf_check_refs` if you like.
-- [truth](https://github.com/blasrodri/truth) also checks an agent's report with fixed rules and without a model. It reads the repository itself and knows the syntax of Rust, TypeScript, Python and Go. HalluciForge opens no files in its core, works from the log and diff that you pass, and also covers work without code.
+- [truth](https://github.com/blasrodri/truth) also checks an agent's report with fixed rules and without a model. It knows the syntax of Rust, TypeScript, Python and Go. HalluciForge also looks up whether names and packages exist, reads the logs of four agents, and covers work without code.
 - [Desire Path](https://github.com/intigraph/desire-path) records failed tool calls through hooks and ranks them. Its log is a good source of misses for `hf_mine`.
 
 [24 projects compared, with measured gaps, also our own](docs/competition.md) · [What the research says, with sources](docs/hard-problems.md) · [By field, and problems that others run into](docs/fields.md)
@@ -155,7 +162,7 @@ None of them runs an experiment or calls something true. [All 68 tools](docs/too
 
 - Every tool has an input schema and returns the same result for the same input.
 - Records are plain JSON. Another agent or a person can read them in another worktree or session.
-- HalluciForge runs no experiments, opens no network connection and gives no permission. Your host decides what an agent may do.
+- HalluciForge runs no experiments and gives no permission. The tools open no files and no network connection. Only the command `check` reads your folder, and it goes online only with `--online`. Your host decides what an agent may do.
 
 ## Limits
 

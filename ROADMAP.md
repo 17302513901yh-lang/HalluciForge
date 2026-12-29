@@ -13,8 +13,9 @@ What is still open, in order of importance. No dates: work is finished when it i
 ## Known to be weak
 
 - Dutch lags behind English, and other languages only work with typed claims.
-- An invented package or library call in a diff is not found without a list of real names.
-- A "refactor" that changes behaviour is not found without a full test run.
+- Invented names are found in Python, JavaScript and TypeScript, on modules and imports. Methods of a value (`user.fullNme()`) and other languages are not checked: that takes a type checker.
+- A "refactor" is compared as text. When code was rebuilt, the answer is "not judged"; only a test run can tell.
+- `halluciforge check` does not run your tests. It reads what the log of the session says about them.
 
 ## Clients
 
@@ -23,7 +24,7 @@ Tested in CI with the official MCP clients. Claude Code, Codex, Gemini CLI and Q
 ## Will not be built
 
 - A verdict that says something is true.
-- Tools that open files, use the network, run an experiment or give permission by themselves.
+- MCP tools that open files, use the network, run an experiment or give permission by themselves. Reading a folder stays behind a command that you start, and the network behind `--online`.
 - A model or a paid service that you need to use it.
 
 [Open issues](https://github.com/laaielichter/HalluciForge/issues) · [Changelog](CHANGELOG.md)

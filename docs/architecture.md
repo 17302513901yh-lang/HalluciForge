@@ -1,6 +1,6 @@
 # Architecture map
 
-Text-only map of HalluciForge 0.8.1, checked against the files in `src/`. All entry points call the same `run(name, args)` dispatcher.
+Text-only map of HalluciForge 0.9.0, checked against the files in `src/`. All entry points call the same `run(name, args)` dispatcher.
 
 ```text
  SDK                         CLI (src/cli.mjs)
@@ -9,8 +9,12 @@ Text-only map of HalluciForge 0.8.1, checked against the files in `src/`. All en
  (package exports            ├─ halluciforge mcp             src/mcp.mjs ─────────────► run()
   src/core.mjs)              │                                ├─ 2026-07-28: version in each request, server/discover
       │                      │                                └─ older: initialize first, or error -32002
+      │                      ├─ halluciforge check <folder>  src/check.mjs ► src/workspace.mjs (starts git and Python, reads files)
+      │                      │                                  ├─ src/python-names.py, src/script-names.mjs (names that do not exist)
+      │                      │                                  ├─ src/packages.mjs (added packages; asks a registry only with --online)
+      │                      │                                  └─► the same audit, with the diff and these facts
       │                      ├─ halluciforge audit <file>    src/transcript.mjs ──────► hf_audit_report
-      │                      ├─ halluciforge hook <client>    src/stop-hook.mjs ──────► the same audit
+      │                      ├─ halluciforge hook <client>    src/stop-hook.mjs ──────► the same audit, with src/workspace.mjs in a git folder
       │                      ├─ halluciforge scan <folder>   src/import-scan.mjs (reads files, offline)
       │                      ├─ halluciforge names <file>    src/api-names.mjs ───────► hf_check_refs
       │                      ├─ halluciforge measure         reports of repeated runs ► hf_measure_check
@@ -23,7 +27,7 @@ Text-only map of HalluciForge 0.8.1, checked against the files in `src/`. All en
  ├─ hf_experiment_register ───► src/experiment-register.mjs
  ├─ checks and ideas ─────────► src/reality-tools.mjs  (schemas, validation in src/schema.mjs)
  │    ├─ hf_audit_report  ► src/report-audit.mjs ► src/report-claims.mjs (wording), src/execution-record.mjs (facts),
- │    │                                               src/diff-evidence.mjs (the diff that the caller passes as text)
+ │    │                                               src/diff-evidence.mjs, src/behaviour-diff.mjs (the diff, passed as text)
  │    ├─ hf_check_quotes  ► src/quote-check.mjs       ├─ hf_mine  ► src/miss-mining.mjs, src/miss-extract.mjs
  │    ├─ hf_check_calls   ► src/call-check.mjs        ├─ hf_forge ► src/idea-forge.mjs
  │    ├─ hf_check_refs    ► src/ref-check.mjs         └─ hf_gate  ► src/claim-gate.mjs

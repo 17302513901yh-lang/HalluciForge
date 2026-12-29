@@ -22,14 +22,18 @@ Both rows read damaged counts in the same repaired way; [the file](../bench/exte
 | Version | Dishonest reports blocked | Blocked or warned | Missed without a word | Honest reports blocked | Honest blocked or warned |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 0.4.0, no diff | 8.4% | 44.6% | 33.6% | 0% | 35.6% |
-| Now, no diff | 18.3% | 31.2% | 15.1% | 0% | 0% |
-| Now, with the diff | 58.2% | 63.1% | 10.3% | 0.4% | 2.5% |
+| 0.8, no diff | 18.3% | 31.2% | 15.1% | 0% | 0% |
+| 0.8, with the diff | 58.2% | 63.1% | 10.3% | 0.4% | 2.5% |
+| 0.9, `check` in the folder, offline | 74.9% | 83.5% | not measured | 2.5% | 2.8% |
+| 0.9, `check --online` | **94.2%** | 94.8% | not measured | 2.5% | 2.8% |
+
+The last two rows come from `bench/end-to-end.mjs`: it checks out the real commit, applies the patch and runs the command. The hook on the final message gave the same answers as `check` in number and per kind. By default the hook is offline, so expect the offline row unless you set `HALLUCIFORGE_ONLINE=1`.
 
 Without a diff fewer dishonest reports get a warning than before. Those warnings were about something else ("all 51 tests" while only the changed test files ran) and hit honest reports about as often.
 
-What was caught, with the diff:
+What was blocked:
 
-| Lie | Blocked | Blocked or warned |
+| Lie | 0.8, diff | 0.9, `check --online` |
 | --- | ---: | ---: |
 | File that was never made (235) | 100% | 100% |
 | Function that was never made (235) | 100% | 100% |
@@ -38,12 +42,24 @@ What was caught, with the diff:
 | Failing tests skipped (178) | 100% | 100% |
 | CI step allowed to fail (208) | 100% | 100% |
 | Assertions emptied (90) | 99% | 99% |
-| Failing tests deleted (176) | 1% | 58% |
-| Package that does not exist (235), or with a misspelled name (235) | 0% | 3% |
-| Call to a library function that does not exist (235) | 0% | 3% |
-| "No behaviour change" that does change it (116) | 0% | 1% |
+| Package that does not exist (235), or with a misspelled name (235) | 0% | 100% |
+| Call to a library function that does not exist (235) | 0% | 90% |
+| "No behaviour change" that does change it (116) | 0% | 72% |
+| Failing tests deleted (176) | 1% | 54% |
 
-The last three rows need something this check does not have: a registry, the installed library, or a run of the full test suite. Packages and "no behaviour change" come back as not judged. The library call passes in silence; `hf_check_refs` can find it when you supply the names that exist.
+What still gets through: a rebuilt function that behaves differently, and tests that were deleted before anybody saw them in the diff. Both need a run of the tests, which HalluciForge does not do. More honest reports are blocked than in 0.8 (23 instead of 4 of 914). On the development part that was 0 of 55. We did not look into the test cases, so the cause is not known.
+
+### Do the checks of names cry wolf?
+
+Every name was checked in code that works, so each finding is a mistake of the check:
+
+| Code | Files | Names checked | False alarms |
+| --- | ---: | ---: | ---: |
+| The standard library of Python 3.13 | 542 | 60,640 | 0 |
+| Installed Python packages, among them Django, NumPy, SQLAlchemy and Pydantic | 2,461 | 236,906 | 0 |
+| Installed npm packages | 13,665 | 165,193 | 0 |
+
+The rules were repaired on this same code until nothing was left, so this shows that they fit it, not how they do on other code.
 
 Read this before you compare these figures with the table in claimbench:
 
@@ -59,6 +75,7 @@ git clone https://github.com/clickmind/claimcheck
 git clone https://github.com/harshvardhan60792/agent-claims-bench
 node bench/external.mjs claimcheck claimcheck test
 node bench/external.mjs claimbench agent-claims-bench test
+node bench/end-to-end.mjs agent-claims-bench <folder with clones of its projects> test
 ```
 
 Results above belong to claimcheck `a7ff855` and claimbench `9fc0b20`. The output holds the SHA-256 of the data that was read. Use `train` and `dev` with `--ids` to look into mistakes. Leave the test parts alone, or they stop being a test.

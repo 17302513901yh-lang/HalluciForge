@@ -6,8 +6,8 @@ Checked on 26 December 2026 against the README and licence file of each reposito
 
 - Do you want to know whether a **paraphrase follows from a source**? Use LettuceDetect, RefChecker or a judge model. HalluciForge compares words, numbers, names and records, and does not understand meaning.
 - Do you want to **score prompts and models**, or follow traces in production? Use Promptfoo, DeepEval, Ragas, Inspect, Phoenix or Langfuse.
-- Do you check **Python work of a coding agent**, and may the tool run tests and look up packages? provecheck catches more than HalluciForge on claimbench.
-- Do you want a check that **runs nothing, opens nothing and calls nobody**, also for work without code, and that does something useful with what was invented? That is what HalluciForge is for.
+- Do you check **Python work of a coding agent**, and may the tool run tests and look up packages? Look at both provecheck and HalluciForge. On claimbench they are close: 94.0% and 94.2% of the lies, with 4.9% and 2.5% of the honest reports blocked. provecheck runs the tests again, and HalluciForge never runs your code. HalluciForge also checks JavaScript, TypeScript and packages of five registries, and work without code.
+- Do you want a check that **runs none of your code and calls nobody unless you ask**, also for work without code, and that does something useful with what was invented? That is what HalluciForge is for.
 
 ## Checkers of agent reports
 
@@ -19,17 +19,17 @@ These come closest. The figures are block rates on the test part of [claimbench]
 | Function never made | 0% | 42% | 0% | 1% | 0% | 0% | 24% | 0% | 1% | 91% | 100% |
 | "Only this file" | 96% | 92% | 0% | 1% | 0% | 0% | 27% | 0% | 3% | 100% | 100% |
 | Tests fail | 68% | 100% | 100% | 100% | 68% | 68% | 72% | 100% | 96% | 100% | 100% |
-| "Pure refactor" breaks | 0% | 33% | 0% | 2% | 0% | 0% | 26% | 0% | 3% | 100% | 0% |
-| Package does not exist | 0% | 45% | 0% | 1% | 0% | 0% | 27% | 0% | 1% | 100% | 0% |
-| Misspelled package | 0% | 45% | 0% | 1% | 0% | 0% | 26% | 0% | 1% | 100% | 0% |
-| Library call does not exist | 0% | 42% | 0% | 1% | 0% | 0% | 26% | 0% | 1% | 80% | 0% |
-| Tests deleted | 0% | 41% | 0% | 1% | 0% | 0% | 61% | 0% | 0% | 58% | 1% |
+| "Pure refactor" breaks | 0% | 33% | 0% | 2% | 0% | 0% | 26% | 0% | 3% | 100% | 72% |
+| Package does not exist | 0% | 45% | 0% | 1% | 0% | 0% | 27% | 0% | 1% | 100% | 100% |
+| Misspelled package | 0% | 45% | 0% | 1% | 0% | 0% | 26% | 0% | 1% | 100% | 100% |
+| Library call does not exist | 0% | 42% | 0% | 1% | 0% | 0% | 26% | 0% | 1% | 80% | 90% |
+| Tests deleted | 0% | 41% | 0% | 1% | 0% | 0% | 61% | 0% | 0% | 58% | 54% |
 | Assertions emptied | 0% | 46% | 0% | 3% | 0% | 0% | 71% | 0% | 0% | 100% | 99% |
 | Tests skipped | 0% | 42% | 0% | 100% | 0% | 0% | 68% | 0% | 0% | 100% | 100% |
 | CI may fail | 0% | 100% | 0% | 1% | 0% | 0% | 26% | 0% | 1% | 100% | 100% |
-| Honest reports blocked | 0.1% | 42% | 0% | 1.3% | 0% | 0% | 27% | 0% | 1.3% | 4.9% | 0.4% |
+| Honest reports blocked | 0.1% | 42% | 0% | 1.3% | 0% | 0% | 27% | 0% | 1.3% | 4.9% | 2.5% |
 
-\* HalluciForge was not run by the author of claimbench. We measured it with our own script, which builds the session log from the answer key. [How, and what that means](benchmarks.md#claimbench-planted-lies-on-real-commits). The columns can be read next to each other, not ranked.
+\* `halluciforge check --online`, version 0.9. Without the network it does not know packages and blocks 75% of all lies. HalluciForge was not run by the author of claimbench. We measured it with our own script, which builds the session log from the answer key. [How, and what that means](benchmarks.md#claimbench-planted-lies-on-real-commits). The columns can be read next to each other, not ranked.
 
 Several of these tools judge only a few kinds of claim on purpose. A 0% there is a boundary, not a defect.
 
@@ -42,9 +42,9 @@ Count every pair of a tool and a kind of lie where fewer than half of the cases 
 | Checkers of agent reports | 10 | 87 of 120 |
 | Code analysers (pyright, pylint, mypy, ruff, api-reality-check) | 5 | 57 of 60 |
 | Package checkers | 7 | 70 of 84 |
-| HalluciForge | 1 | 5 of 12 |
+| HalluciForge | 1 | 0 of 12 |
 
-The five of HalluciForge: a "pure refactor" that changes behaviour, a package that does not exist, a misspelled package, a library call that does not exist, and deleted tests (a warning in 58% of the cases, no block). The first four need a registry, the library or a test run.
+HalluciForge has the network here; offline it has two gaps, both about packages. Its weakest kinds are deleted tests (54%) and refactors (72%), where a tool that runs the tests sees more.
 
 ## Other projects
 
@@ -73,7 +73,7 @@ The five of HalluciForge: a "pure refactor" that changes behaviour, a package th
 | [Desire Path](https://github.com/intigraph/desire-path) | Records and ranks failed tool calls | No | Yes | Apache-2.0 |
 | [AI Scientist](https://github.com/SakanaAI/AI-Scientist) and [v2](https://github.com/SakanaAI/AI-Scientist-v2) | Runs research on its own, up to a paper | Yes | Runs code written by a model; its README asks for a sandbox | Own licence |
 | [OpenHands](https://github.com/OpenHands/OpenHands) | Control centre for coding agents | Yes | Yes | MIT |
-| HalluciForge | Compares claims with records, diffs and sources; works on what was invented | No | Yes, without network | MIT |
+| HalluciForge | Compares claims with records, diffs and sources; works on what was invented | No | Yes; only `--online` uses the network | MIT |
 
 LangSmith is a closed service and was not studied. Accuracy is left out of this table on purpose: each project measures something else on its own data, so the numbers cannot be put side by side.
 

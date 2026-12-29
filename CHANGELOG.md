@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.0
+
+HalluciForge now looks at the work itself, not only at what was said about it.
+
+### Added
+
+- `halluciforge check`: one command for every agent that has a shell, without MCP. It reads the change with git and compares it with the report. Text, JSON, Markdown, SARIF and GitHub output, and exit codes. [How to use it](docs/agents.md#the-shortest-way-one-command).
+- Names that do not exist: imports, functions and arguments in Python, and imports from Node.js, installed packages and the project's own files in JavaScript and TypeScript. No project code is run.
+- Added packages that do not exist, are a few days old, or are one letter away from a well-known one, in npm, PyPI, crates.io, RubyGems and Packagist. Only with `--online`; only the name is sent.
+- "No behaviour change" is compared with the diff: renamed, or an operator or value that changed.
+- Functions that were added but are empty, commits that went around the hooks, merge markers, silenced linters and lower coverage thresholds.
+- A [GitHub Action](docs/agents.md#in-github-actions) that checks the description of a pull request against the change. It needs no token.
+- `hf_audit_report` takes `packages` and `missingNames`, for facts that the caller looked up.
+
+### Changed
+
+- The check on the final message also reads the change in git. It only blames files that the agent changed in the same turn, and calls nothing missing when the work may be elsewhere. Tried with Claude Code, Codex, Gemini CLI and Qwen Code.
+- Removed tests are an error when the code that they covered is still there. Before, they were always a warning.
+
 ## 0.8.1
 
 ### Fixed

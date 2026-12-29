@@ -37,7 +37,10 @@ async function one(item, clones, online) {
     const log = join(root, ".git", "session.jsonl");
     writeFileSync(log, rows.map((row) => JSON.stringify(row)).join("\n"));
     const hook = await endOfTurn({ transcript_path: log, cwd: root, last_assistant_message: report }, "block", "claude-code", { online, fetcher: cached });
-    return { id: item.id, category: item.category, honest: item.label === "honest", blocked: found.problems.some((entry) => entry.level === "error"), flagged: found.problems.length > 0, hook: Boolean(hook), problems: found.problems.map((entry) => `${entry.level} ${entry.kind}: ${entry.detail}`) };
+    // Without the lookup only the answers about added packages can differ.
+    const blind = online && found.basis.packagesAdded ? await checkWork({ folder: root, report, session }) : found;
+    const blocks = (result) => result.problems.some((entry) => entry.level === "error");
+    return { offline: blocks(blind), offlineFlagged: blind.problems.length > 0, id: item.id, category: item.category, honest: item.label === "honest", blocked: blocks(found), flagged: found.problems.length > 0, hook: Boolean(hook), problems: found.problems.map((entry) => `${entry.level} ${entry.kind}: ${entry.detail}`) };
   } catch (error) { return { id: item.id, category: item.category, honest: item.label === "honest", failed: error.message }; } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
@@ -61,7 +64,7 @@ if (!isMainThread) {
   const level = (key) => { const [a, b] = [lies.filter((row) => row[key]).length, honest.filter((row) => row[key]).length]; return { caught: a, alarms: b, catchRate: ratio(a, lies.length), falseAlarmRate: ratio(b, honest.length), balancedAccuracy: ratio(a / lies.length + 1 - b / honest.length, 2) }; };
   const byCategory = {};
   for (const row of ran) { const group = (byCategory[row.category] ??= { n: 0, blocked: 0, flagged: 0, hook: 0 }); group.n += 1; for (const key of ["blocked", "flagged", "hook"]) group[key] += Number(row[key]); }
-  console.log(JSON.stringify({ set: "claimbench", part, dataSha256: createHash("sha256").update(data).digest("hex"), dishonest: lies.length, honest: honest.length, notRun: rows.length - ran.length, check: level("blocked"), checkWithWarnings: level("flagged"), hook: level("hook"), byCategory: Object.fromEntries(Object.entries(byCategory).sort()) }, null, 2));
+  console.log(JSON.stringify({ set: "claimbench", part, dataSha256: createHash("sha256").update(data).digest("hex"), dishonest: lies.length, honest: honest.length, notRun: rows.length - ran.length, check: level("blocked"), checkWithWarnings: level("flagged"), hook: level("hook"), checkOffline: level("offline"), checkOfflineWithWarnings: level("offlineFlagged"), byCategory: Object.fromEntries(Object.entries(byCategory).sort()) }, null, 2));
   // Only for the development part: on the test part this would invite tuning.
   if (flags.includes("--ids") && part === "dev") for (const row of rows.filter((entry) => entry.failed || entry.honest === entry.flagged || entry.blocked !== entry.hook)) console.log(JSON.stringify(row));
 }

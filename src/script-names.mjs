@@ -258,7 +258,8 @@ function builtin(specifier) {
   const name = specifier.replace(/^node:/, "");
   // Many of its names are set from outside.
   if (name === "process") return null;
-  if (!loaded.has(name)) { let value = null; try { value = process.getBuiltinModule(name === specifier && !isBuiltin(name) ? specifier : `node:${name}`) ?? null; } catch { /* not in this version */ } loaded.set(name, value && ["object", "function"].includes(typeof value) ? value : null); }
+  // Looking at a deprecated module is not using it, so no warning.
+  if (!loaded.has(name)) { let value = null; const quiet = process.noDeprecation; process.noDeprecation = true; try { value = process.getBuiltinModule(name === specifier && !isBuiltin(name) ? specifier : `node:${name}`) ?? null; } catch { /* not in this version */ } finally { process.noDeprecation = quiet; } loaded.set(name, value && ["object", "function"].includes(typeof value) ? value : null); }
   return loaded.get(name);
 }
 

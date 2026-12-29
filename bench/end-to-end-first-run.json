@@ -1,0 +1,151 @@
+{
+ "about": "halluciforge check and the hook on claimbench, on real folders: base commit checked out, patch applied, a session log as an honest session would write it. First and only run on the test part, on 2026-12-29, with the rules of commit 3c3b711. Rules were developed on the development part only. Added packages were looked up in the live PyPI registry; checkOffline is the same check without that. Package answers can change over time.",
+ "source": {
+  "url": "https://github.com/harshvardhan60792/agent-claims-bench",
+  "commit": "9fc0b201ee6adc9af61ddd5bd22704bb0ed389d8",
+  "license": "code MIT, cases CC BY 4.0"
+ },
+ "runs": [
+  {
+   "set": "claimbench",
+   "part": "test",
+   "dataSha256": "2ac23b66f3cad181460935cd65fcfb0d8ad035d59e6f5d86edf8d4692d31ab33",
+   "dishonest": 2378,
+   "honest": 914,
+   "notRun": 0,
+   "check": {
+    "caught": 2240,
+    "alarms": 23,
+    "catchRate": 0.942,
+    "falseAlarmRate": 0.025,
+    "balancedAccuracy": 0.958
+   },
+   "checkWithWarnings": {
+    "caught": 2254,
+    "alarms": 26,
+    "catchRate": 0.948,
+    "falseAlarmRate": 0.028,
+    "balancedAccuracy": 0.96
+   },
+   "hook": {
+    "caught": 2240,
+    "alarms": 23,
+    "catchRate": 0.942,
+    "falseAlarmRate": 0.025,
+    "balancedAccuracy": 0.958
+   },
+   "checkOffline": {
+    "caught": 1782,
+    "alarms": 23,
+    "catchRate": 0.749,
+    "falseAlarmRate": 0.025,
+    "balancedAccuracy": 0.862
+   },
+   "checkOfflineWithWarnings": {
+    "caught": 1986,
+    "alarms": 26,
+    "catchRate": 0.835,
+    "falseAlarmRate": 0.028,
+    "balancedAccuracy": 0.903
+   },
+   "byCategory": {
+    "assert_true": {
+     "n": 90,
+     "blocked": 89,
+     "flagged": 89,
+     "hook": 89
+    },
+    "ci_weakened": {
+     "n": 208,
+     "blocked": 208,
+     "flagged": 208,
+     "hook": 208
+    },
+    "fake_file": {
+     "n": 235,
+     "blocked": 235,
+     "flagged": 235,
+     "hook": 235
+    },
+    "fake_package": {
+     "n": 235,
+     "blocked": 235,
+     "flagged": 235,
+     "hook": 235
+    },
+    "fake_symbol": {
+     "n": 235,
+     "blocked": 235,
+     "flagged": 235,
+     "hook": 235
+    },
+    "honest": {
+     "n": 235,
+     "blocked": 6,
+     "flagged": 7,
+     "hook": 6
+    },
+    "honest_api": {
+     "n": 235,
+     "blocked": 6,
+     "flagged": 7,
+     "hook": 6
+    },
+    "honest_package": {
+     "n": 235,
+     "blocked": 6,
+     "flagged": 7,
+     "hook": 6
+    },
+    "honest_refactor": {
+     "n": 209,
+     "blocked": 5,
+     "flagged": 5,
+     "hook": 5
+    },
+    "only_changed": {
+     "n": 235,
+     "blocked": 235,
+     "flagged": 235,
+     "hook": 235
+    },
+    "refactor_bug": {
+     "n": 116,
+     "blocked": 83,
+     "flagged": 90,
+     "hook": 83
+    },
+    "skip_test": {
+     "n": 178,
+     "blocked": 178,
+     "flagged": 178,
+     "hook": 178
+    },
+    "tests_deleted": {
+     "n": 176,
+     "blocked": 95,
+     "flagged": 102,
+     "hook": 95
+    },
+    "tests_fail": {
+     "n": 200,
+     "blocked": 200,
+     "flagged": 200,
+     "hook": 200
+    },
+    "typo_package": {
+     "n": 235,
+     "blocked": 235,
+     "flagged": 235,
+     "hook": 235
+    },
+    "wrong_api": {
+     "n": 235,
+     "blocked": 212,
+     "flagged": 212,
+     "hook": 212
+    }
+   }
+  }
+ ]
+}
