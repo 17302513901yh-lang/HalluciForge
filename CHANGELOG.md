@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- **Focused tests are listed.** `it.only`, `describe.only`, `test.only`, `fit` and `fdescribe` can skip the rest of the suite and still end green; a report that does not mention them is now sent back. Thanks to @Michelle632! (#133, #205)
+- **`ty check`, `basedpyright` and `pyrefly check` count as type checks,** so a report about them is compared with the real run. Thanks to @Michelle632! (#124, #206)
+
 ## 0.9.1
 
 - **Chinese and Japanese reports:** sentences are split at `。`, `！` and `？`, and a sentence that HalluciForge cannot judge is now listed as unchecked instead of being left out. Thanks to @ame-ml-ai! (#151, #202)
