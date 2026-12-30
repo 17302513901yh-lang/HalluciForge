@@ -5,6 +5,8 @@ import manifest from "../package.json" with { type: "json" };
 import { run } from "./core.mjs";
 import { createServer, handleLine } from "./mcp.mjs";
 import { FORMATS } from "./tool-formats.mjs";
+import { nearest } from "./text.mjs";
+import { realName } from "./tool-names.mjs";
 import { PROFILES, selectTools } from "./tools.mjs";
 
 const CHECK_FORMATS = ["text", "json", "markdown", "sarif", "github"];
@@ -193,6 +195,13 @@ async function main() {
     try { input = JSON.parse(await stdin()); } catch { return; }
     const out = await endOfTurn(input, process.env.HALLUCIFORGE_HOOK ?? "block", client, { online: process.env.HALLUCIFORGE_ONLINE === "1" });
     if (out) write(out);
+    return;
+  }
+  if (!PROFILES.all.includes(realName(mode))) {
+    const commands = ["help", "--help", "--version", "mcp", "tools", "audit", "check", "scan", "names", "measure", "misses", "mine", "replay", "hook"];
+    const [match] = nearest(mode, [...commands, ...PROFILES.all], { limit: 1 });
+    console.error(`Unknown command or tool: ${mode}.` + (match ? ` Did you mean ${match.name}?` : ""));
+    process.exitCode = 2;
     return;
   }
   const args = JSON.parse(await stdin());
