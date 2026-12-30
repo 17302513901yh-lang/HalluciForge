@@ -40,6 +40,14 @@ test("definitions are recognised in several languages; a mere use is not a defin
   assert.equal(nameInDiff(files, "parse"), "absent");
 });
 
+test("Elixir defmodule defines the full alias, unlike a use or a module with the same final name", () => {
+  const check = (line) => nameInDiff(parseDiff(fileDiff("cart.ex", { added: [line] })), "Shop.Cart");
+  assert.equal(check("defmodule Shop.Cart do"), "defined");
+  assert.equal(check("  alias Shop.Cart"), "mentioned");
+  assert.equal(check("defmodule Other.Cart do"), "mentioned");
+  assert.equal(check("defmodule Shop.Cart.Item do"), "mentioned");
+});
+
 test("an invented function or file is contradicted, a real one is supported", () => {
   const diff = fileDiff("src/dates.py", { added: ["def parse_date(value):", "    return value"] });
   assert.deepEqual(reasons(audit("Added a helper function `parse_date` in `src/dates.py`.", diff)), ["files_changed:supported/changed_in_diff", "symbol_added:supported/defined_in_diff"]);

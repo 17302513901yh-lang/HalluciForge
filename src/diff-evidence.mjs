@@ -66,7 +66,7 @@ export function nameInDiff(files, name) {
   const mentions = new RegExp(edge(id));
   // A minified line defines nothing that a report would name; it is only searched for the name.
   const lines = files.flatMap((file) => file.added);
-  if (lines.some((line) => line.length <= 1000 && defines.test(line))) return "defined";
+  if (lines.some((line) => line.length <= 1000 && (defines.test(line) || /^\s*defmodule\s+([A-Z]\w*(?:\.[A-Z]\w*)*)\s+do\b/.exec(line)?.[1] === name))) return "defined";
   return lines.some((line) => mentions.test(line)) ? "mentioned" : "absent";
 }
 
