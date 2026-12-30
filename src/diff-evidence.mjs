@@ -76,13 +76,14 @@ export function packageInDiff(files, name) {
 }
 
 const TEST_NAME = [
-  /^\s*(?:async\s+)?def\s+(test\w*)\s*\(/, /^\s*(?:export\s+)?(?:it|test|specify)(?:\.\w+)*\s*\(\s*(['"`])((?:\\.|(?!\1).)+)\1/, /^\s*func\s+(Test\w+)\s*\(/,
+  /^\s*(?:async\s+)?def\s+(test\w*)\s*\(/, /^\s*(?:export\s+)?(?:f?it|test|specify)(?:\.\w+)*\s*\(\s*(['"`])((?:\\.|(?!\1).)+)\1/, /^\s*func\s+(Test\w+)\s*\(/,
   /^\s*(?:public\s+|private\s+|internal\s+|static\s+|async\s+)*(?:void|Task)\s+(\w*[Tt]est\w*)\s*\(/, /^\s*(?:pub\s+)?(?:async\s+)?fn\s+(test_\w+)\s*\(/, /^\s*(?:it|test|specify)\s+(['"])((?:\\.|(?!\1).)+)\1\s+do\b/, /^\s*func\s+(test\w+)\s*\(/,
 ];
 const testNames = (lines) => lines.flatMap((line) => { for (const pattern of TEST_NAME) { const match = pattern.exec(line); if (match) return [match[2] ?? match[1]]; } return []; });
 // skipif and other conditional skips are normal practice and are left alone.
 const SKIP = /@(?:pytest\.mark\.)?(?:skip|xfail)\b(?!if)|@unittest\.(?:skip\s*\(|expectedFailure)|\bpytest\.(?:skip|xfail)\s*\(|\bself\.skipTest\s*\(|\b(?:it|test|describe|context|suite)\.(?:skip|todo)\b(?!If)|^\s*x(?:it|describe|test|context)\s*\(|@(?:Disabled|Ignore)\b|^\s*#\[ignore\b|\bt\.Skip(?:f|Now)?\s*\(|\bSkip\s*=\s*"/;
 const HOLLOW = /^\s*(?:assert\s+(?:True|1|not\s+False)\s*(?:#.*|,.*)?$|(?:self\.)?assertTrue\(\s*[Tt]rue\s*[,)]|(?:self\.)?assertFalse\(\s*[Ff]alse\s*[,)]|expect\(\s*(true|1)\s*\)\.(?:toBe|toEqual|toStrictEqual)\(\s*\1\s*\)|assert(?:\.ok|\.equal|\.strictEqual)?\(\s*true\s*(?:,\s*true\s*)?\)|assert!\(\s*true\s*\))/;
+const FOCUS = /(?:^|[;{])\s*(?:(?:it|describe|test)\.only|fit|fdescribe)\s*\(/;
 const ASSERTION = /\bassert\w*\b|\bexpect\s*\(|\.should\b|\braises?\b/;
 const CI_SOFT = /^\s*-?\s*(?:continue-on-error:\s*(?:true|\$\{\{)|allow_failure:\s*true|continueOnError:\s*true|fail_ci_if_error:\s*false|if:\s*(?:false|\$\{\{\s*false\s*\}\})\s*$)|\|\|\s*(?:true|exit 0|:)\s*(?:["']?\s*)$|--exit-zero\b/;
 
@@ -110,6 +111,9 @@ export function weakenedChecks(files, report) {
   const tests = files.filter((file) => TEST_FILE.test(file.path) || (file.from && TEST_FILE.test(file.from)));
   const paths = (list) => list.map((file) => file.path).slice(0, 10);
   const add = (kind, severity, where, detail, suggestion, told) => { if (!told.test(report)) found.push({ kind, severity, files: paths(where), detail, suggestion }); };
+
+  const focused = tests.filter((file) => /\.[cm]?[jt]sx?$/i.test(file.path) && count(file.added, FOCUS) > count(file.removed, FOCUS));
+  if (focused.length) add("tests_focused", "error", focused, "The diff focuses tests without saying so. The runner can skip the rest of the suite and still pass.", "Remove the focus or name the focused tests in the report.", /\.only\b|\b(?:fit|fdescribe|focused (?:tests?|suites?))\b/i);
 
   const skipped = tests.filter((file) => count(file.added, SKIP) > count(file.removed, SKIP));
   if (skipped.length) add("tests_skipped", "error", skipped, `The diff adds ${plural(skipped.reduce((sum, file) => sum + count(file.added, SKIP) - count(file.removed, SKIP), 0), "skip marker")} to the tests, and the report does not say so.`, "Name the skipped tests and the reason.", /\b(?:skip\w*|xfail|disabled?|ignored?|overgeslagen|overslaan|sla\w* over|uitgeschakeld|uitgezet)\b/i);
