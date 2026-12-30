@@ -136,3 +136,11 @@ test("'I reviewed every file' is compared with the list of files in the records"
   for (const records of [read("src/a.js"), [list("git ls-files | head", "src/a.js\nsrc/b.js"), ...read("src/a.js")], [git, { ...list("find other -type f", "other/a.js\nother/b.js"), id: "m" }, ...read("src/a.js")]]) assert.deepEqual(judge("I reviewed all files.", records), ["not_checkable", "scope_not_supplied"]);
   assert.deepEqual(judge("I reviewed 3 files.", read("a.js", "b.js", "c.js")), ["supported", "enough_files_opened"]);
 });
+
+test("unchecked Chinese and Japanese sentences stay separate alongside Korean", () => {
+  const sentences = ["所有测试都通过了。", "修复已完成！", "動作を確認しました。", "これは正しいですか？", "새로운 화면이 잘 보입니다."];
+  const report = sentences.join("");
+  const result = audit(report, []);
+  assert.deepEqual(result.unchecked.map((entry) => entry.text), sentences);
+  for (const entry of result.unchecked) assert.equal(report.slice(entry.start, entry.end), entry.text);
+});

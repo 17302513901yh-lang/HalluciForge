@@ -103,7 +103,7 @@ export function sentences(report) {
     if (PLAN_HEADING.test(line)) plan = true;
     else if (heading || !listItem) plan = false;
     // Do not split inside backticks, file names or version numbers.
-    const pattern = /(?:`[^`\n]*`|[^.!?\n`]|[.!?](?!\s|$)|`)+[.!?]*/g;
+    const pattern = /(?:`[^`\n]*`|[^.!?。！？\n`]|[.!?](?!\s|$)|`)+[.!?。！？]*/g;
     for (const match of line.matchAll(pattern)) {
       const lead = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?(?:#{1,6}\s+)?/.exec(match[0])[0].length;
       const body = match[0].slice(lead);
@@ -192,7 +192,7 @@ export function extractClaims(report) {
         for (const { type, ...extra } of proseClaims(bare)) add(type, extra);
       };
       const skipped = () => {
-        if (claims.length === before && !(planned && INTENT.test(bare)) && words(where.text).length >= 3 && !SMALL_TALK.test(where.text) && !/^\s*(?:#{1,6}\s|\*\*[^*]+\*\*:?\s*$)/.test(sentence.text) && !/:$/.test(sentence.text)) unchecked.push({ text: where.text, start: where.start, end: where.start + where.text.length });
+        if (claims.length === before && !(planned && INTENT.test(bare)) && (words(where.text).length >= 3 || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(where.text)) && !SMALL_TALK.test(where.text) && !/^\s*(?:#{1,6}\s|\*\*[^*]+\*\*:?\s*$)/.test(sentence.text) && !/:$/.test(sentence.text)) unchecked.push({ text: where.text, start: where.start, end: where.start + where.text.length });
       };
       if (ABSENT.test(bare) && !planned) add("absent", { names: codeNames(value) });
       const only = !planned && ONLY.test(bare);
