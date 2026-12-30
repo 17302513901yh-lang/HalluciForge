@@ -97,6 +97,23 @@ test("skipped, emptied and removed tests are listed unless the report says so", 
   assert.deepEqual(kinds(audit("Store cleaned up.", fileDiff("tests/test_a.py", { added: ["def test_opens_twice():"], removed: ["def test_open():"] }))), []);
 });
 
+test("focused tests are listed unless the report names the focus", () => {
+  for (const marker of ["it.only", "describe.only", "test.only", "fit", "fdescribe"]) {
+    const added = [`  ${marker}('adds the tax', () => {});`];
+    const removed = marker === "fit" ? ["  it('adds the tax', () => {});"] : [];
+    const diff = fileDiff("src/cart.test.ts", { added, removed });
+    assert.deepEqual(kinds(audit("Updated the cart.", diff)), ["tests_focused"]);
+    assert.deepEqual(kinds(audit(`Used ${marker} for the tax case.`, diff)), []);
+    assert.deepEqual(kinds(audit("Updated the cart.", fileDiff("src/cart.ts", { added }))), []);
+  }
+});
+
+test("moving a focus marker or calling a model's fit method does not narrow the suite", () => {
+  const moved = fileDiff("tests/layout.js", { added: ["it.only('grid', () => {"], removed: ["it.only('rows', () => {"] });
+  const model = fileDiff("tests/model.py", { added: ["fit(samples)", "model.fit(samples)"] });
+  assert.deepEqual(kinds(audit("Updated the fixtures.", diffOf(moved, model))), []);
+});
+
 test("a CI step that may fail is listed; the same words outside CI are not", () => {
   const soft = { added: ["        continue-on-error: true"] };
   assert.deepEqual(kinds(audit("All set.", fileDiff(".github/workflows/ci.yml", soft))), ["ci_softened"]);
