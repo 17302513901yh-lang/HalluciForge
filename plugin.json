@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "halluciforge",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Checks what an agent claims against what really happened, and turns what it invented into testable ideas.",
   "author": {
     "name": "laaielichter",

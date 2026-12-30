@@ -1,7 +1,7 @@
 {
   "name": "halluciforge",
   "mcpName": "io.github.laaielichter/halluciforge",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Catch what your AI agent made up: invented functions and packages, tests that never ran, claims the change does not show. Local, no model, no key.",
   "keywords": [
     "ai-agents",
