@@ -13,6 +13,8 @@
 
 <p align="center"><a href="https://laaielichter.github.io/HalluciForge/">Website</a> · <a href="docs/agents.md">Set up your agent</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/benchmarks.md">Benchmarks</a> · <a href="docs/competition.md">Compared</a> · <a href="https://github.com/laaielichter/HalluciForge/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a></p>
 
+<p align="center"><b>English</b> · <a href="docs/readme.tr.md">Türkçe</a></p>
+
 Your agent says it is done. But the tests never ran, the function it calls does not exist, and one test is gone. HalluciForge reads the change, the log and the libraries, and marks every statement that does not hold.
 
 - **For every agent.** Anything with a shell can run it. Ready-made for Claude Code, Codex, Gemini CLI, Qwen Code, Cursor, VS Code and GitHub Actions.
