@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { HOOKS, hookSettings, stopHook } from "../src/stop-hook.mjs";
 import { readTranscript } from "../src/transcript.mjs";
 
@@ -56,7 +57,7 @@ test("the installed hook file serves Claude Code and Gemini CLI, and reads a log
 });
 
 test("setup prints settings and changes nothing", () => {
-  const cli = (...args) => spawnSync(process.execPath, [new URL("../src/cli.mjs", import.meta.url).pathname, ...args], { encoding: "utf8", input: "" });
+  const cli = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL("../src/cli.mjs", import.meta.url)), ...args], { encoding: "utf8", input: "" });
   for (const client of Object.keys(HOOKS)) {
     const out = cli("hook", "setup", client);
     const [[event, [entry]]] = Object.entries(JSON.parse(out.stdout).hooks);

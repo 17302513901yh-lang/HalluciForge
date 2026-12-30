@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { checkNames, namesInScript, readApi } from "../src/api-names.mjs";
 
 const GODOT = JSON.stringify({
@@ -60,7 +61,7 @@ test("names and measure from the command line, with exit codes", () => {
   const folder = mkdtempSync(join(tmpdir(), "hf-"));
   try {
     const put = (name, value) => { const file = join(folder, name); writeFileSync(file, typeof value === "string" ? value : JSON.stringify(value)); return file; };
-    const cli = (...args) => spawnSync(process.execPath, [new URL("../src/cli.mjs", import.meta.url).pathname, ...args], { encoding: "utf8" });
+    const cli = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL("../src/cli.mjs", import.meta.url)), ...args], { encoding: "utf8" });
     const api = put("api.json", GODOT);
     const bad = cli("names", api, "--in", put("a.gd", "func f():\n\tOS.get_ticks_msec()\n"));
     assert.deepEqual([bad.status, /MISSING.*OS\.get_ticks_msec.*a\.gd:2[\s\S]*Exists as Time/.test(bad.stdout)], [1, true]);
@@ -81,7 +82,7 @@ test("names and measure from the command line, with exit codes", () => {
 
 test("the example in the README gives the output that the README shows", async () => {
   const { readFileSync } = await import("node:fs");
-  const root = new URL("../", import.meta.url).pathname;
+  const root = fileURLToPath(new URL("../", import.meta.url));
   const { stdout, status } = spawnSync(process.execPath, ["src/cli.mjs", "measure", "--before", "examples/runs/before", "--after", "examples/runs/after", "--metrics", "frame_ms.p50:lower,video_mem_mb:lower", "--claim", "better", "--percent", "40"], { encoding: "utf8", cwd: root });
   assert.equal(status, 1);
   for (const file of ["README.md", "docs/integrations.md"]) assert.ok(readFileSync(root + file, "utf8").includes(stdout.trim()), file);
