@@ -4,6 +4,7 @@
 
 - **Chinese and Japanese reports:** sentences are split at `。`, `！` and `？`, and a sentence that HalluciForge cannot judge is now listed as unchecked instead of being left out. Thanks to @ame-ml-ai! (#151, #202)
 - **The tests run on Windows too,** on every change. Thanks to @Michelle632 for finding and fixing what failed there! (#182, #203)
+- **Fixed on Windows:** the hook missed problems in files of the turn when the folder was given by its short name, such as `RUNNER~1`. The new Windows tests found it.
 - **The first page in Turkish.** Thanks to @brawlokan12-maker! (#201)
 - A [contributing guide](CONTRIBUTING.md). Thanks to @17302513901yh-lang, who also ran every command in it and told us which tests fail on Windows (#106).
 - A [code of conduct](CODE_OF_CONDUCT.md), a new first page and a new website.

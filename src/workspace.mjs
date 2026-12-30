@@ -159,6 +159,8 @@ export async function inspectWorkspace(folder, { base, since, online = false, on
 // The place of a path that a session named, seen from the root of the repository. Null when it lies outside.
 export function placeIn(root, cwd, path) {
   let full = resolve(cwd, path);
-  try { full = realpathSync(full); } catch { try { full = join(realpathSync(join(full, "..")), basename(full)); } catch { /* the folder is gone too */ } }
+  // The native form also turns a short Windows name (RUNNER~1) into the long one that git gives.
+  const real = realpathSync.native;
+  try { full = real(full); } catch { try { full = join(real(join(full, "..")), basename(full)); } catch { /* the folder is gone too */ } }
   return inside(root, full) ? relative(root, full).split(sep).join("/") : null;
 }
