@@ -8,6 +8,15 @@ const audit = (report, records) => run("hf_audit_report", { report, records });
 const list = (result) => result.claims.map((claim) => `${claim.type}:${claim.verdict}/${claim.reason}`);
 const vitest = (line, passed) => command("t", line, 0, ` Test Files  1 passed (1)\n      Tests  ${passed} passed (${passed})\n`);
 
+test("Python type checks count successful and failed runs but not printed commands", () => {
+  const report = "The type check passes.";
+  for (const line of ["ty check", "basedpyright", "pyrefly check"]) {
+    assert.deepEqual(list(audit(report, [command("t", line, 0)])), ["check_passed:supported/last_run_passed"], line);
+    assert.deepEqual(list(audit(report, [command("t", line, 1)])), ["check_passed:contradicted/last_run_failed"], line);
+    assert.deepEqual(list(audit(report, [command("t", "echo " + line, 0, line)])), ["check_passed:unsupported/no_such_run"], line);
+  }
+});
+
 test("a result is compared with the run of the files that the statement names", () => {
   assert.deepEqual(list(audit("`vitest run src/cart.spec.ts` passed.", [vitest("vitest run src/user.spec.ts", 9)])), ["check_passed:unsupported/other_files_run"]);
   assert.deepEqual(list(audit("`vitest run src/cart.spec.ts` passed.", [vitest("vitest run src/cart.spec.ts src/user.spec.ts", 9)])), ["check_passed:supported/last_run_passed"]);
