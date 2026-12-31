@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: laaielichter/HalluciForge@v0.9.2
+      - uses: laaielichter/HalluciForge@v0.9.3
 ```
 
 It compares the description of the pull request with the change, writes a summary and marks the lines. It asks for no token and posts no comments.

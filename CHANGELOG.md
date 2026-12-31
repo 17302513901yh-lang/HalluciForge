@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.3
+
+- **A typing mistake gets a suggestion:** `halluciforge chek` answers "Did you mean check?" instead of an error about JSON. Thanks to @Michelle632! (#169, #209)
+- **Elixir modules with a dot,** such as `defmodule Shop.Cart do`, count as a definition. Thanks to @Michelle632! (#144, #208)
+
 ## 0.9.2
 
 - **Focused tests are listed.** `it.only`, `describe.only`, `test.only`, `fit` and `fdescribe` can skip the rest of the suite and still end green; a report that does not mention them is now sent back. Thanks to @Michelle632! (#133, #205)
